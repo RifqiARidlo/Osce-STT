@@ -74,12 +74,22 @@ proses besar karena kebutuhan waktunya berbeda:
   (`timestamp_granularities=word`); bila tidak tersedia, waktu kata diperkirakan dari segmen.
   `scripts/eval_wer.py` ikut memakai provider aktif, jadi WER Groq vs Whisper lokal bisa dibandingkan.
 
-**Hasil uji 2026-12-06** (server lokal, Whisper small GPU + DeepSeek, audio TTS Andika id-ID):
-- balasan pasien 0,7–2,1 s;
-- STT per giliran 0,23 s setelah model termuat (pemuatan pertama 7–15 s);
-- penilaian 9 kompetensi ±15 s.
+**Hasil uji 2026-12-06** (server lokal, audio TTS Microsoft Andika id-ID, bukan mikrofon asli):
 
-Groq belum diuji live karena API key belum ada. Parser respons Groq hanya diuji dengan data tiruan.
+| | Whisper small lokal (GPU) + DeepSeek | Groq `whisper-large-v3-turbo` + DeepSeek |
+|---|---|---|
+| STT per giliran | 0,23 s setelah termuat; pemuatan pertama 7–15 s | ±1,1 s stabil (jaringan), tanpa pemuatan |
+| Balasan pasien | 0,7–2,1 s | 0,7–1,5 s |
+| Penilaian 9 kompetensi | ±15 s | ±16 s |
+| WER, 12 kalimat klinis (`eval_wer.py`) | 20,3% | 21,1% |
+
+- WER keduanya setara pada audio TTS. Sebagian besar "salah" adalah format, bukan salah dengar:
+  `miligram -> mg`, `dua belas -> 12`, `kordis -> cordis`.
+- Salah dengar nyata pada keduanya: `lead -> lea/lehat`, `aVF -> nafe def`, `ST -> test T`.
+- Audio TTS terlalu bersih untuk membedakan model. Perbedaan model kecil vs besar baru terlihat pada
+  mikrofon asli (noise, logat, bicara cepat), jadi WER pada rekaman asli tetap perlu diukur.
+- Penilaian LLM tidak sepenuhnya deterministik: transkrip identik pernah menghasilkan skor auskultasi
+  3/3 dan 2/3 pada dua run.
 
 ---
 
