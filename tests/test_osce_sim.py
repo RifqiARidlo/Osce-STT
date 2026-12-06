@@ -223,3 +223,55 @@ def test_slot_does_not_evict_gpu_model_for_cloud_provider():
     with slot.use("llm"):
         pass
     assert closed == ["llm", "asr"] and slot.loaded == ["llm"]
+
+
+def test_triggers_tolerate_asr_misspelling_but_not_other_words():
+    from app.osce.engine import detect_triggers
+    from app.osce.script import OsceScript
+
+    data = json.loads(json.dumps(MINI))
+    data["hasil"] += [
+        {"id": "ro", "nama": "Rontgen", "kategori": "penunjang", "isi": "normal", "pemicu": ["rontgen thorax"]},
+        {"id": "insp", "nama": "Inspeksi", "kategori": "fisik", "isi": "simetris", "pemicu": ["inspeksi"]},
+        {"id": "trop", "nama": "Troponin", "kategori": "penunjang", "isi": "0,4", "pemicu": ["troponin"]},
+    ]
+    sc = OsceScript.model_validate(data)
+    ids = lambda t: {h.id for h in detect_triggers(sc, t, set())}  # noqa: E731
+    assert ids("Saya minta rongten torax ya") == {"ro"}           # transposisi + 1 huruf hilang
+    assert ids("cek tropponin") == {"trop"}
+    assert ids("Ada riwayat infeksi?") == set()                    # inspeksi vs infeksi: beda makna
+    assert ids("periksa egk") == set() and ids("periksa ekg") == {"ekg"}  # kata pendek wajib persis
+    assert ids("thorax rontgen") == set()                          # urutan kata frasa tetap dijaga
+
+
+def test_groq_retries_on_rate_limit(monkeypatch):
+    import numpy as np
+
+    from app.pipeline import stt_groq
+
+    assert stt_groq._retry_after("2", "") == 2.0
+    assert stt_groq._retry_after(None, "Please try again in 1m2.5s. Need more") == 62.5
+    assert stt_groq._retry_after(None, "no hint") == 3.0
+    slept, calls = [], []
+
+    def fake_once(self, audio, prompt):
+        calls.append(1)
+        if len(calls) < 3:
+            raise stt_groq._RateLimited(4.0, "rate limit")
+        return {"text": "ada batuk", "segments": [{"start": 0.0, "end": 1.0, "text": "ada batuk"}]}
+
+    monkeypatch.setattr(stt_groq.GroqASR, "_request_once", fake_once)
+    monkeypatch.setattr(stt_groq.time, "sleep", slept.append)
+    asr = stt_groq.GroqASR(api_key="gsk_test")
+    assert [w.text for w in asr.transcribe(np.zeros(16000, dtype=np.float32))] == ["ada", "batuk"]
+    assert slept == [4.0, 4.0]
+    slept.clear()
+
+    def always_limited(self, audio, prompt):
+        raise stt_groq._RateLimited(4.0, "rate limit")
+
+    monkeypatch.setattr(stt_groq.GroqASR, "_request_once", always_limited)
+    monkeypatch.setattr(stt_groq, "RATE_LIMIT_MAX_WAIT_S", 6.0)
+    with pytest.raises(stt_groq.SttError, match="429"):
+        asr.transcribe(np.zeros(16000, dtype=np.float32))  # 4 s + 2 s lalu menyerah
+    assert slept == [4.0, 2.0]

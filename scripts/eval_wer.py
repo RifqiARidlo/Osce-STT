@@ -38,23 +38,79 @@ from app.core.audio_io import SAMPLE_RATE, AudioLoadError, load_audio  # noqa: E
 # Normalisasi & WER (tanpa dependency tambahan)
 # ---------------------------------------------------------------------------------------------
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
-_NUM = {w: str(i) for i, w in enumerate(
-    "nol satu dua tiga empat lima enam tujuh delapan sembilan sepuluh".split())}
+_DIGIT = {w: i for i, w in enumerate("nol satu dua tiga empat lima enam tujuh delapan sembilan".split())}
+_NUM_WORDS = set(_DIGIT) | {"sepuluh", "sebelas", "seratus", "seribu", "belas", "puluh", "ratus", "ribu"}
+# Satuan diucapkan lengkap, Whisper sering menulis singkatan (dan sebaliknya).
+_UNITS = {"miligram": "mg", "mikrogram": "mcg", "gram": "g", "kilogram": "kg", "mililiter": "ml",
+          "liter": "l", "sentimeter": "cm", "milimeter": "mm", "meter": "m", "mmhg": "mmhg",
+          "derajat": "derajat", "celcius": "c", "celsius": "c", "unit": "iu", "iu": "iu"}
+
+
+def _words_to_numbers(tokens: list[str]) -> list[str]:
+    """Bilangan kata Indonesia -> digit: "tiga ratus dua puluh" -> "320", "dua belas" -> "12".
+    Dua digit berurutan tanpa pengali ("lead dua tiga") tetap dua bilangan terpisah ("2", "3")."""
+    out: list[str] = []
+    big = acc = cur = 0
+    active = False
+
+    def flush() -> None:
+        nonlocal big, acc, cur, active
+        if active:
+            out.append(str(big + acc + cur))
+        big = acc = cur = 0
+        active = False
+
+    for w in tokens:
+        if w not in _NUM_WORDS:
+            flush()
+            out.append(w)
+            continue
+        if w in _DIGIT:
+            if active and (cur or w == "nol"):
+                flush()
+            cur, active = _DIGIT[w], True
+        elif w in ("belas", "puluh", "ratus") and not active:
+            flush()
+            out.append(w)  # pengali tanpa angka di depannya: biarkan apa adanya
+        else:
+            if w.startswith("se") and cur:  # "tiga, seratus" = dua bilangan, bukan 103
+                flush()
+            active = True
+            if w == "sepuluh":
+                acc += 10
+            elif w == "sebelas":
+                acc += 11
+            elif w == "seratus":
+                acc += 100
+            elif w == "seribu":
+                big += 1000
+            elif w == "belas":
+                acc, cur = acc + cur + 10, 0
+            elif w == "puluh":
+                acc, cur = acc + cur * 10, 0
+            elif w == "ratus":
+                acc, cur = acc + cur * 100, 0
+            elif w == "ribu":
+                big, acc, cur = big + (acc + cur) * 1000, 0, 0
+    flush()
+    return out
 
 
 def normalize(text: str) -> list[str]:
     """Lowercase, samakan format angka tanda vital, buang tanda baca.
 
     "130/80", "130-80", "130x80", "130 per 80" -> "130 80";  "38,5" / "38 .5" -> "38_5";
-    "98%" -> "98 persen";  "tiga" -> "3" (0-10, karena Whisper kadang menulis digit, kadang kata).
+    "98%" -> "98 persen";  "tiga ratus dua puluh" -> "320", "dua belas" -> "12" (Whisper kadang menulis
+    digit, kadang kata);  "miligram" -> "mg", "320mg" -> "320 mg" (satuan lengkap vs singkatan).
     Normalisasi diterapkan sama ke referensi dan hipotesis, jadi hanya salah dengar yang dihitung.
     """
     t = text.lower()
-    t = re.sub(r"(\d)\s*[.,]\s*(\d)", r"\1_\2", t)     # desimal: "_" termasuk \w, tidak ikut terbuang
+    # desimal: "_" termasuk \w, tidak ikut terbuang. "2, 3" (spasi setelah koma) = dua bilangan.
+    t = re.sub(r"(\d)\s*[.,](\d)", r"\1_\2", t)
     t = re.sub(r"(\d)\s*(?:/|-|x|×|per)\s*(\d)", r"\1 \2", t)
     t = re.sub(r"(\d)\s*%", r"\1 persen", t)
     t = re.sub(r"(\d)([a-z])", r"\1 \2", t)            # "500mg" -> "500 mg"
-    return [_NUM.get(w, w) for w in _PUNCT.sub(" ", t).split()]
+    return [_UNITS.get(w, w) for w in _words_to_numbers(_PUNCT.sub(" ", t).split())]
 
 
 def align(ref: list[str], hyp: list[str]) -> dict:

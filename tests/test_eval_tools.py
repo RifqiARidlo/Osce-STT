@@ -16,6 +16,15 @@ def test_wer_normalization_ignores_format_only_differences():
     assert wer(align(ref, hyp)) == 0.0
 
 
+def test_wer_normalization_number_words_and_units():
+    ref = normalize("Aspirin tiga ratus dua puluh miligram, EKG dua belas lead, lead dua, tiga, seratus lima")
+    hyp = normalize("aspirin 320mg EKG 12 lead lead 2 3 105")
+    assert ref == hyp
+    assert normalize("dua ribu lima ratus") == ["2500"]
+    assert normalize("lead 2, 3, dan aVF") == ["lead", "2", "3", "dan", "avf"]
+    assert normalize("sebelas") == ["11"] and normalize("nol koma lima") == ["0", "koma", "5"]
+
+
 def test_wer_counts_substitution_deletion_insertion():
     res = align("saya beri amoksisilin tiga kali".split(), "saya amok sisi lin tiga kali".split())
     assert res["n_ref"] == 5 and res["S"] + res["D"] + res["I"] == 3   # jarak edit minimum
