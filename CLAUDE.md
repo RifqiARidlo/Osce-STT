@@ -40,7 +40,7 @@ slot, audio IO), `app/api/` (routes), `app/static/` (UI tanpa build step), `scri
 ## Perintah
 ```bash
 pip install -r requirements.txt            # + requirements-optional.txt untuk pytest/matplotlib
-pytest -q                                   # 40 test CPU, harus tetap hijau
+pytest -q                                   # 43 test CPU, harus tetap hijau
 python scripts/generate_synthetic_text.py --n-per-template 25
 python scripts/train_text_intent.py --data data/synthetic/text_intent.jsonl
 python scripts/train_speaker_role.py --data runtime/training_data/speaker_role.jsonl --model svm
@@ -74,7 +74,9 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile key.pem --ssl-cert
   menerima `script.pasien` (kunci/rubrik tidak boleh masuk prompt pasien); hasil/gambar dipicu frasa
   deterministik; poin rubrik terpenuhi wajib punya `sumber` giliran mahasiswa. `GpuModelSlot` hanya swap
   antar-model GPU (provider cloud tidak mengusir Whisper). Soal asli (`/*.docx`, `data/osce_scripts/*`)
-  di-.gitignore: materi ujian. Diuji live: Whisper lokal + DeepSeek. Groq belum diuji live (belum ada key).
+  di-.gitignore: materi ujian (repo GitHub PUBLIC). Diuji live: Whisper lokal + DeepSeek, Groq + DeepSeek.
+  Default Groq `whisper-large-v3` (WER TTS 6,2% vs turbo 12,5%); free tier 20 RPM -> retry 429 di `GroqASR`.
+  Rekomendasi provider + rancangan Whisper lokal besar (belum diunduh): `docs/SIMULASI_OSCE.md` §3.2–3.3.
 - BELUM PERNAH dijalankan: llama-cpp backend, ECAPA/speechbrain, akses LAN/HTTPS dari laptop client,
   WER & rangkuman pada rekaman mikrofon asli.
 - Dikembangkan di Python 3.13 + scikit-learn 1.9. Laptop server: Python 3.11.9 di `.venv`

@@ -12,6 +12,15 @@ Uji coba cepat di laptop dengan LLM cloud DeepSeek: `start_local_deepseek.bat` (
 **Simulasi OSCE** (mahasiswa = dokter, LLM = pasien standar, hasil/gambar terpicu, penilaian rubrik) + provider STT/LLM
 yang bisa diganti dari web (Whisper lokal/Groq, Ollama/DeepSeek): [`docs/SIMULASI_OSCE.md`](docs/SIMULASI_OSCE.md).
 
+**Konfigurasi yang direkomendasikan** (uji 2026-12-06, audio TTS, detail di `docs/SIMULASI_OSCE.md` §3):
+
+| Situasi | STT | LLM |
+|---|---|---|
+| Demo/pameran, internet ada | Groq `whisper-large-v3` + glossary (WER 6,2%, ±0,9 s) | DeepSeek (balasan 0,7–2 s) |
+| Offline / data nyata | Whisper lokal (`small` WER 11,7%; model besar = rancangan §3.3, belum diuji) | Ollama `qwen2.5:3b` |
+
+Groq free tier dibatasi 20 request/menit. Semua angka dari audio TTS; ulangi dengan mikrofon asli.
+
 ```
  Laptop dokter (browser, spesifikasi rendah)            Laptop server (GPU 4–6 GB)
  ┌──────────────────────────────┐   HTTPS/LAN   ┌────────────────────────────────────────────┐

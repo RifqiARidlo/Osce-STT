@@ -110,7 +110,9 @@ _Langkah praktis sisa fase ini (reset runtime, enroll, rekam, review, cek status
 - [x] Loader script soal (`data/osce_scripts/`), 2 script dari soal Kardio & Endokrin (review manual).
 - [x] `/sim`: push-to-talk, pasien LLM (teks), hasil/gambar terpicu + tombol manual, evaluasi rubrik.
 - [x] Konverter docx (`scripts/convert_osce_docx.py`) + draft script dari Bank Kasus (status draft).
-- [ ] Uji Groq live (butuh API key) dan bandingkan WER Groq vs Whisper lokal (`eval_wer.py`).
+- [x] Uji Groq live + WER TTS: Groq large-v3 6,2%, turbo 12,5%, Whisper small lokal 11,7% (`SIMULASI_OSCE.md` §3.1).
+- [ ] Ulangi WER dengan rekaman mikrofon asli (≥20 kalimat, beberapa pembicara).
+- [ ] Rancangan §3.3: uji Whisper lokal `large-v3-turbo`/`large-v3`/`medium` (butuh izin unduh model).
 - [ ] Uji `/sim` di browser oleh anggota: mikrofon asli, 2 station × ≥3 mahasiswa; catat latensi & salah nilai.
 - [ ] Bandingkan skor otomatis vs penguji manusia pada sesi yang sama (validitas penilaian).
 - [ ] Uji simulasi dengan model lokal (`APP_GPU_SWAP_POLICY=coexist`, qwen2.5:3b).

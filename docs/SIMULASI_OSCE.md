@@ -54,9 +54,9 @@ proses besar karena kebutuhan waktunya berbeda:
 
 ## 3. Provider STT & LLM (bisa diganti tanpa restart)
 
-| | Lokal | Cloud (uji coba/demo cepat) |
+| | Lokal | Cloud |
 |---|---|---|
-| STT | Whisper `small` di GPU/CPU server | **Groq**: `whisper-large-v3-turbo` / `whisper-large-v3` |
+| STT | Whisper `small` di GPU/CPU server (faster-whisper) | **Groq**: `whisper-large-v3` (default) / `whisper-large-v3-turbo` |
 | LLM | Ollama `qwen2.5:3b` (atau model lain) | **DeepSeek**: `deepseek-chat` |
 
 - Pilihan disimpan di `runtime/provider_settings.json` dan menimpa default `.env`. API key tidak pernah
@@ -73,23 +73,84 @@ proses besar karena kebutuhan waktunya berbeda:
 - Rekam Sesi (mode lama) juga memakai pilihan yang sama. Groq memberi timestamp per kata
   (`timestamp_granularities=word`); bila tidak tersedia, waktu kata diperkirakan dari segmen.
   `scripts/eval_wer.py` ikut memakai provider aktif, jadi WER Groq vs Whisper lokal bisa dibandingkan.
+- **Rate limit Groq free tier: 20 request/menit** (teramati 2026-12-06, HTTP 429). Satu giliran suara
+  = 1 request. `GroqASR` menunggu sesuai `retry-after` lalu mengulang (maks 20 s), jadi giliran
+  melambat tetapi tidak gagal. Lebih dari ±3 mahasiswa aktif bersamaan → perlu tier berbayar atau
+  STT lokal.
 
-**Hasil uji 2026-12-06** (server lokal, audio TTS Microsoft Andika id-ID, bukan mikrofon asli):
+### 3.1 Hasil uji 2026-12-06 (bahan diskusi)
 
-| | Whisper small lokal (GPU) + DeepSeek | Groq `whisper-large-v3-turbo` + DeepSeek |
-|---|---|---|
-| STT per giliran | 0,23 s setelah termuat; pemuatan pertama 7–15 s | ±1,1 s stabil (jaringan), tanpa pemuatan |
-| Balasan pasien | 0,7–2,1 s | 0,7–1,5 s |
-| Penilaian 9 kompetensi | ±15 s | ±16 s |
-| WER, 12 kalimat klinis (`eval_wer.py`) | 20,3% | 21,1% |
+Kondisi: server lokal RTX 4050 6 GB, audio **TTS** Microsoft Andika id-ID (bukan mikrofon asli),
+12 kalimat klinis / 128 kata, spectral gating aktif. WER dihitung `scripts/eval_wer.py` setelah
+normalisasi format: `tiga ratus dua puluh miligram` = `320mg`, `dua belas` = `12`.
 
-- WER keduanya setara pada audio TTS. Sebagian besar "salah" adalah format, bukan salah dengar:
-  `miligram -> mg`, `dua belas -> 12`, `kordis -> cordis`.
-- Salah dengar nyata pada keduanya: `lead -> lea/lehat`, `aVF -> nafe def`, `ST -> test T`.
-- Audio TTS terlalu bersih untuk membedakan model. Perbedaan model kecil vs besar baru terlihat pada
-  mikrofon asli (noise, logat, bicara cepat), jadi WER pada rekaman asli tetap perlu diukur.
+| STT | WER | STT per giliran | Catatan |
+|---|---|---|---|
+| **Groq `whisper-large-v3` + glossary** | **6,2%** (8/128) | ±0,9 s | Terbaik |
+| Groq `whisper-large-v3` tanpa glossary | 11,7% | ±0,9 s | Glossary memangkas error ±separuh |
+| Groq `whisper-large-v3-turbo` + glossary | 12,5% | ±0,8–1,1 s | Default lama |
+| Whisper `small` lokal + glossary | 11,7% | 0,23 s setelah termuat; pemuatan pertama 7–15 s | Tanpa internet |
+
+| LLM (DeepSeek `deepseek-chat`) | Waktu |
+|---|---|
+| Balasan pasien | 0,7–2,1 s |
+| Penilaian 9 kompetensi | ±15–16 s |
+
+Total satu giliran suara (Groq + DeepSeek): ±2–2,5 s.
+
+Interpretasi:
+- Error yang tersisa sebagian ejaan (`kordis -> cordis`, `iktus -> ictus`). Salah dengar nyata:
+  `lead -> lea/layout`, `aVF`, `ST -> test`. Pemicu hasil kini toleran ejaan per kata (1 edit untuk kata
+  5–8 huruf, 2 edit untuk ≥9 huruf; kata <5 huruf seperti `ekg` wajib persis), jadi `rongten torax`
+  tetap memicu rontgen. `inspeksi`/`infeksi` sengaja tidak dianggap sama.
+- Audio TTS bersih dan seragam. Angka ini **batas atas** akurasi; pada mikrofon asli (noise, logat,
+  bicara cepat) WER semua model naik, dan model kecil biasanya turun lebih jauh. Wajib diulang dengan
+  rekaman asli (`docs/TUTORIAL_TESTING.md` §8) sebelum dijadikan klaim di laporan.
 - Penilaian LLM tidak sepenuhnya deterministik: transkrip identik pernah menghasilkan skor auskultasi
-  3/3 dan 2/3 pada dua run.
+  3/3 dan 2/3 pada dua run. Skor otomatis = perkiraan, penguji tetap memutuskan.
+
+### 3.2 Rekomendasi konfigurasi
+
+| Situasi | STT | LLM | Alasan |
+|---|---|---|---|
+| **Demo, presentasi, pameran (internet ada)** | **Groq `whisper-large-v3`** | **DeepSeek** | Paling akurat, ±2,5 s per giliran, VRAM kosong |
+| Internet tidak ada / tidak stabil | Whisper lokal | Ollama `qwen2.5:3b`, `APP_GPU_SWAP_POLICY=coexist` | Satu-satunya opsi offline; balasan pasien lebih lemah (model 3B) |
+| Data pasien nyata | Whisper lokal | Ollama | Data tidak boleh keluar server (keputusan desain #4, premis offline) |
+| >3 mahasiswa bicara bersamaan | Whisper lokal, atau Groq berbayar | DeepSeek | Batas 20 request/menit Groq free tier |
+
+Siapkan dua-duanya saat pameran: Groq+DeepSeek aktif, profil lokal teruji sebagai cadangan. Ganti dari
+`/settings` tanpa restart. Sebelum pameran, cek internet lokasi dan kuota/saldo kedua API.
+
+### 3.3 Rancangan: Whisper lokal model besar (BELUM dijalankan)
+
+Tujuan: cadangan offline yang akurasinya mendekati Groq `whisper-large-v3`. Dijalankan hanya bila Groq
+tidak bisa dipakai (internet, rate limit, privasi, biaya). **Butuh persetujuan unduh model besar.**
+
+Kandidat (faster-whisper 1.2.1 terpasang, alias model sudah tersedia):
+
+| Kandidat | `APP_WHISPER_MODEL` | Unduhan | VRAM (int8_float16) | Muat bersama qwen2.5:3b (±2,5 GB)? |
+|---|---|---|---|---|
+| A | `large-v3-turbo` | ±1,6 GB | perkiraan ±1,5–2 GB | Kemungkinan ya (`coexist`) |
+| B | `large-v3` | ±3 GB | perkiraan ±3 GB | Mepet di 6 GB → `swap` (+beberapa detik per giliran) atau LLM cloud |
+| C | `medium` | ±1,5 GB | perkiraan ±1,5 GB | Ya |
+
+- `distil-large-v3` tidak dipakai: hanya bahasa Inggris.
+- Angka VRAM di atas perkiraan, bukan hasil ukur. Wajib diukur dengan `nvidia-smi`.
+- Di Groq, `turbo` kalah dari `large-v3` (12,5% vs 6,2%). Jadi kandidat A bisa jadi tidak lebih baik dari
+  `small`. Ini yang harus dibuktikan oleh pengukuran.
+
+Langkah uji (per kandidat, ±30 menit):
+1. `.env`: `APP_WHISPER_MODEL=large-v3-turbo` (atau `large-v3`/`medium`). Model diunduh otomatis ke
+   `models/whisper/` saat pertama dipakai.
+2. `/settings` → STT "Whisper lokal" → **Tes STT**.
+3. `python scripts/eval_wer.py --dir <folder audio+teks>` pada set TTS yang sama dan ≥20 rekaman
+   mikrofon asli. Catat WER dan RTF.
+4. Jalankan satu simulasi penuh dengan Ollama lokal + `APP_GPU_SWAP_POLICY=coexist`. Catat puncak VRAM
+   (`nvidia-smi -l 1`) dan waktu per giliran.
+
+Kriteria pilih: WER ≤ WER Groq `large-v3` + 3 poin pada rekaman asli, giliran ≤ 3 s, VRAM puncak
+≤ 5,5 GB saat bersama LLM lokal. Bila tidak ada yang lolos: Groq tetap utama untuk demo, `small` tetap
+cadangan offline, dan keterbatasannya dicatat di laporan.
 
 ---
 
@@ -111,7 +172,8 @@ Schema lengkap: `app/osce/script.py` (`OsceScript`). Contoh lengkap: `kardio_ima
 secara teknis tidak bisa bocor lewat jawaban pasien. Ini diuji di `tests/test_osce_sim.py`.
 
 **Pemicu (`pemicu`):**
-- Cocok bila frasa muncul utuh di ucapan mahasiswa, setelah huruf kecil dan tanda baca dibuang.
+- Cocok bila frasa muncul utuh (urutan kata sama) di ucapan mahasiswa, setelah huruf kecil dan tanda baca
+  dibuang. Tiap kata boleh beda ejaan sedikit (lihat §3.1); kata <5 huruf wajib persis.
 - Tambahkan ejaan yang sering salah dengar oleh ASR. Contoh: Whisper menulis "EKG" sebagai "GKG",
   sehingga pemicu EKG berisi `"ekg", "e k g", "gkg"`.
 - Satu frasa umum seperti `"pemeriksaan fisik"` boleh dipasang di beberapa hasil sekaligus.
