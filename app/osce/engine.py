@@ -93,13 +93,45 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", _PUNCT.sub(" ", text.lower())).strip()
 
 
+def _edit_distance(a: str, b: str) -> int:
+    """Damerau-Levenshtein (optimal string alignment): transposisi "rongten"/"rontgen" = 1."""
+    prev2, prev = None, list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i] + [0] * len(b)
+        for j, cb in enumerate(b, 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb))
+            if i > 1 and j > 1 and ca == b[j - 2] and a[i - 2] == cb:
+                cur[j] = min(cur[j], prev2[j - 2] + 1)
+        prev2, prev = prev, cur
+    return prev[-1]
+
+
+def _token_match(pemicu: str, heard: str) -> bool:
+    """Toleransi salah dengar ASR per kata. Kata pendek (<5 huruf: ekg, dl, gds) wajib persis, karena
+    satu huruf beda sudah kata lain. 5-8 huruf: maks 1 edit; >=9 huruf: maks 2 edit.
+    Batas ini menolak pasangan berbeda makna seperti inspeksi/infeksi (2 edit, 8 huruf)."""
+    if pemicu == heard:
+        return True
+    n = len(pemicu)
+    if n < 5 or abs(n - len(heard)) > 2:
+        return False
+    return _edit_distance(pemicu, heard) <= (1 if n <= 8 else 2)
+
+
+def _phrase_in(pemicu: list[str], words: list[str]) -> bool:
+    k = len(pemicu)
+    return any(all(_token_match(p, w) for p, w in zip(pemicu, words[i:i + k]))
+               for i in range(len(words) - k + 1))
+
+
 def detect_triggers(script: OsceScript, text: str, revealed: set[str]) -> list[Hasil]:
-    norm = f" {normalize(text)} "
+    """Pemicu cocok bila frasa muncul utuh (urutan kata sama), dengan toleransi ejaan per kata."""
+    words = normalize(text).split()
     hits = []
     for h in script.hasil:
         if h.id in revealed:
             continue
-        if any(f" {normalize(p)} " in norm for p in h.pemicu if p.strip()):
+        if any(_phrase_in(normalize(p).split(), words) for p in h.pemicu if p.strip()):
             hits.append(h)
     return hits
 
