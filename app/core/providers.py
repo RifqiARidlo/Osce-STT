@@ -28,7 +28,7 @@ SECRET_FIELDS = ("groq_api_key", "deepseek_api_key")
 class ProviderConfig(BaseModel):
     stt_provider: SttProvider = "local"
     groq_api_key: str = Field(default="", repr=False)
-    groq_model: str = "whisper-large-v3-turbo"
+    groq_model: str = "whisper-large-v3"
     llm_provider: LlmProvider = "ollama"
     ollama_model: str = "qwen2.5:3b"
     deepseek_api_key: str = Field(default="", repr=False)

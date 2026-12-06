@@ -74,7 +74,7 @@ class Settings(BaseModel):
     deepseek_model: str = "deepseek-chat"
     deepseek_url: str = "https://api.deepseek.com"
     groq_api_key: str = Field(default="", repr=False)  # STT cloud (opsional)
-    groq_model: str = "whisper-large-v3-turbo"
+    groq_model: str = "whisper-large-v3"  # WER uji 7,8% vs turbo 14,1% (docs/SIMULASI_OSCE.md §3)
     llm_ctx: int = 8192
     llm_timeout_s: int = 300
     llm_max_retries: int = 1
@@ -155,7 +155,7 @@ def get_settings() -> Settings:
         deepseek_model=_env("APP_DEEPSEEK_MODEL", "deepseek-chat"),
         deepseek_url=_env("APP_DEEPSEEK_URL", "https://api.deepseek.com"),
         groq_api_key=_env("APP_GROQ_API_KEY", ""),
-        groq_model=_env("APP_GROQ_MODEL", "whisper-large-v3-turbo"),
+        groq_model=_env("APP_GROQ_MODEL", "whisper-large-v3"),
         llm_ctx=int(_env("APP_LLM_CTX", "8192")),
         llm_timeout_s=int(_env("APP_LLM_TIMEOUT_S", "300")),
         gpu_swap_policy=_env("APP_GPU_SWAP_POLICY", "swap"),  # type: ignore[arg-type]

@@ -4,6 +4,9 @@ Antarmuka sama dengan `WhisperASR.transcribe` -> bisa dipakai pipeline rekam (Mo
 - Mode A butuh timestamp per kata: diminta `timestamp_granularities[]=word`. Bila respons tidak memuat
   `words`, kata dibagi rata di dalam durasi tiap segmen (perkiraan, ditandai probability 0.5).
 - Batas ukuran file Groq -> audio dipotong per CHUNK_S detik, timestamp digeser.
+- Free tier Groq dibatasi request/menit (20 RPM saat diuji 2026-12-06). HTTP 429 ditunggu sesuai
+  `retry-after` / "try again in Xs" lalu diulang, maks RATE_LIMIT_MAX_WAIT_S total, agar satu giliran
+  simulasi tidak langsung gagal saat beberapa mahasiswa bicara bersamaan.
 Audio dikirim ke server Groq (tidak offline): hanya untuk data fiktif.
 """
 from __future__ import annotations
@@ -12,6 +15,8 @@ import io
 import json
 import logging
 import math
+import re
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -54,6 +59,26 @@ def _multipart(fields: list[tuple[str, str]], file_bytes: bytes) -> tuple[bytes,
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
+RATE_LIMIT_MAX_WAIT_S = 20.0
+
+
+class _RateLimited(Exception):
+    def __init__(self, retry_after: float, detail: str) -> None:
+        super().__init__(detail)
+        self.retry_after, self.detail = retry_after, detail
+
+
+def _retry_after(header: str | None, detail: str) -> float:
+    """Detik tunggu dari header `retry-after` atau pesan "Please try again in 3.5s"/"in 1m2s"."""
+    try:
+        if header:
+            return float(header)
+    except ValueError:
+        pass
+    m = re.search(r"try again in (?:(\d+)m)?([\d.]+)s", detail)
+    return (int(m.group(1) or 0) * 60 + float(m.group(2))) if m else 3.0
+
+
 class GroqASR:
     def __init__(self, api_key: str, model: str = "whisper-large-v3-turbo", language: str = "id",
                  timeout_s: int = 120, url: str = GROQ_URL) -> None:
@@ -67,6 +92,19 @@ class GroqASR:
         self.url = url
 
     def _request(self, audio: np.ndarray, prompt: str) -> dict:
+        waited = 0.0
+        while True:
+            try:
+                return self._request_once(audio, prompt)
+            except _RateLimited as exc:
+                delay = min(max(exc.retry_after, 1.0), RATE_LIMIT_MAX_WAIT_S - waited)
+                if delay <= 0:
+                    raise SttError(f"Groq rate limit (429) setelah menunggu {waited:.0f} s: {exc.detail}") from exc
+                log.warning("Groq 429, tunggu %.1f s", delay)
+                time.sleep(delay)
+                waited += delay
+
+    def _request_once(self, audio: np.ndarray, prompt: str) -> dict:
         fields = [("model", self.model), ("language", self.language), ("response_format", "verbose_json"),
                   ("temperature", "0"), ("timestamp_granularities[]", "word"),
                   ("timestamp_granularities[]", "segment")]
@@ -81,6 +119,8 @@ class GroqASR:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")[:300]
+            if exc.code == 429:
+                raise _RateLimited(_retry_after(exc.headers.get("retry-after"), detail), detail) from exc
             raise SttError(f"Groq HTTP {exc.code}: {detail}") from exc
         except (urllib.error.URLError, TimeoutError) as exc:
             raise SttError(f"Groq tidak dapat dihubungi: {exc}") from exc
