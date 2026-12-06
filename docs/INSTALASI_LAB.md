@@ -140,7 +140,7 @@ Yang dikerjakan skrip, langkah demi langkah:
 | 6. Ollama | `ollama pull qwen2.5:3b` (1.9 GB) | Model LLM untuk rangkuman. 3B dipilih karena muat bergantian dengan Whisper di GPU 4–6 GB. |
 | 7a. Whisper | Mengunduh Whisper `small` (±0.5 GB) ke `models/whisper` lalu memuatnya di GPU | Mengunduh model sekaligus **menguji GPU sejak awal**. Kalau ada error CUDA/DLL, ketahuan sekarang, bukan saat demo. |
 | 7b. Model intent | `train_text_intent.py` pada data sintetis (±2 menit) | `models/` tidak ada di GitHub (file sklearn tidak portabel antar-versi), jadi model ML-2 dilatih ulang di mesin ini. Model ML-1 belum ada; server memakai heuristik anchor sampai data role-play terkumpul. |
-| 8. pytest | 32 test CPU | Bukti instalasi utuh. Semua harus `passed`. |
+| 8. pytest | 40 test CPU | Bukti instalasi utuh. Semua harus `passed`. |
 
 ---
 

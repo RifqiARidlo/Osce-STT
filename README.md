@@ -9,6 +9,8 @@ pengujian data nyata → [`docs/TUTORIAL_TESTING.md`](docs/TUTORIAL_TESTING.md) 
 cara kerja & alasan tiap tahap → [`docs/BELAJAR_SISTEM.md`](docs/BELAJAR_SISTEM.md).
 Mode Cloudflare tunnel membuat sistem **tidak lagi offline** (audio melewati Cloudflare): hanya untuk data fiktif.
 Uji coba cepat di laptop dengan LLM cloud DeepSeek: `start_local_deepseek.bat` (`docs/INSTALASI_LAB.md` §9; juga tidak offline).
+**Simulasi OSCE** (mahasiswa = dokter, LLM = pasien standar, hasil/gambar terpicu, penilaian rubrik) + provider STT/LLM
+yang bisa diganti dari web (Whisper lokal/Groq, Ollama/DeepSeek): [`docs/SIMULASI_OSCE.md`](docs/SIMULASI_OSCE.md).
 
 ```
  Laptop dokter (browser, spesifikasi rendah)            Laptop server (GPU 4–6 GB)

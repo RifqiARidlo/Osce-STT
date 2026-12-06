@@ -105,6 +105,16 @@ _Langkah praktis sisa fase ini (reset runtime, enroll, rekam, review, cek status
 - [ ] Demo end-to-end 1 skenario OSCE respirasi.
 - [ ] Jelaskan keterbatasan: overlap speech, code-switching di luar lexicon, bias data sintetis.
 
+## Fase 7 — Simulasi OSCE (permintaan 2026-12-06)
+- [x] Provider STT/LLM bisa diganti dari web (`/settings`): Whisper lokal / Groq, Ollama / DeepSeek.
+- [x] Loader script soal (`data/osce_scripts/`), 2 script dari soal Kardio & Endokrin (review manual).
+- [x] `/sim`: push-to-talk, pasien LLM (teks), hasil/gambar terpicu + tombol manual, evaluasi rubrik.
+- [x] Konverter docx (`scripts/convert_osce_docx.py`) + draft script dari Bank Kasus (status draft).
+- [ ] Uji Groq live (butuh API key) dan bandingkan WER Groq vs Whisper lokal (`eval_wer.py`).
+- [ ] Uji `/sim` di browser oleh anggota: mikrofon asli, 2 station × ≥3 mahasiswa; catat latensi & salah nilai.
+- [ ] Bandingkan skor otomatis vs penguji manusia pada sesi yang sama (validitas penilaian).
+- [ ] Uji simulasi dengan model lokal (`APP_GPU_SWAP_POLICY=coexist`, qwen2.5:3b).
+
 ## Risiko yang diketahui
 | Risiko | Gejala | Mitigasi |
 |---|---|---|
