@@ -15,7 +15,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api import routes_doctors, routes_jobs, routes_misc
+from app.api import routes_doctors, routes_jobs, routes_misc, routes_settings, routes_sim
 from app.config import get_settings
 from app.core.services import build_services
 
@@ -23,7 +23,7 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("app")
 STATIC_DIR = Path(__file__).parent / "static"
 PAGES = {"/": "index.html", "/enroll": "enroll.html", "/review": "review.html",
-         "/metrics": "metrics.html", "/cases": "cases.html"}
+         "/metrics": "metrics.html", "/cases": "cases.html", "/sim": "sim.html", "/settings": "settings.html"}
 
 
 @asynccontextmanager
@@ -39,8 +39,8 @@ async def lifespan(app: FastAPI):
         else:
             services.repo.update_job(job["id"], status="failed", stage="failed",
                                      error="Server berhenti saat job diproses. Unggah ulang rekaman.")
-    log.info("Server siap. LLM=%s Whisper=%s swap=%s", settings.llm_backend, settings.whisper_model,
-             settings.gpu_swap_policy)
+    log.info("Server siap. Provider=%s swap=%s script OSCE=%d", services.providers.describe(),
+             settings.gpu_swap_policy, len(services.scripts.scripts))
     yield
     await services.queue.stop()
     services.ctx.slot.unload_all()
@@ -64,6 +64,8 @@ async def token_auth(request: Request, call_next):
 app.include_router(routes_misc.router)
 app.include_router(routes_doctors.router)
 app.include_router(routes_jobs.router)
+app.include_router(routes_sim.router)
+app.include_router(routes_settings.router)
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 

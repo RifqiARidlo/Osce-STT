@@ -6,3 +6,8 @@ runtime/
 models/*/
 *.pem
 .pytest_cache/
+# Soal OSCE asli = materi ujian fakultas: tidak di-commit tanpa izin pemilik soal.
+# Folder script lokal tetap dipakai server; salin manual ke komputer lab (lihat docs/SIMULASI_OSCE.md).
+/*.docx
+data/osce_scripts/*
+!data/osce_scripts/README.md

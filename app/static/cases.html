@@ -29,7 +29,14 @@ const $ = (id) => document.getElementById(id);
 async function show(id) {
   const c = await api(`/api/cases/${id}`);
   $("detail").replaceChildren(
-    el("h2", { text: `Kasus ${c.id} · ${c.template_id}` }),
+    el("div", { class: "row", style: "justify-content:space-between" },
+      el("h2", { text: `Kasus ${c.id} · ${c.template_id}` }),
+      el("button", { class: "small", text: "Buat script soal OSCE (draft, LLM)", onclick: async (ev) => {
+        ev.target.disabled = true; ev.target.textContent = "Menyusun draft… (bisa 30–90 detik)";
+        try { const r = await api("/api/sim/scripts/generate", { method: "POST", json: { case_id: c.id } });
+          notice($("msg"), `Draft '${r.id}' tersimpan di ${r.folder}. Review & lengkapi script.json oleh dosen, ubah status ke "final", lalu muncul di Simulasi OSCE.`, "ok"); }
+        catch (e) { notice($("msg"), e.message, "err"); }
+        finally { ev.target.disabled = false; ev.target.textContent = "Buat script soal OSCE (draft, LLM)"; } } })),
     el("div", { class: "muted", text: `Diverifikasi ${c.metadata.verified_at} · koreksi intent: ${c.metadata.n_corrections_intent}, koreksi peran: ${c.metadata.n_corrections_role}` }),
     el("div", { class: "grid two" },
       el("div", {}, el("h3", { text: "Skrip simulasi komunikasi" }),

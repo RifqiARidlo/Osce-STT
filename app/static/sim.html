@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simulasi OSCE · Medical STT</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<main>
+  <div id="msg"></div>
+
+  <!-- 1. Persiapan -->
+  <section id="setup" class="grid side">
+    <div class="card">
+      <h2>Mulai simulasi</h2>
+      <label for="script">Script soal OSCE</label>
+      <select id="script"></select>
+      <div id="script-info" class="muted"></div>
+      <label for="student">Nama mahasiswa</label>
+      <input id="student" type="text" placeholder="mis. Mahasiswa A">
+      <label for="voice">Profil suara (opsional)</label>
+      <select id="voice"></select>
+      <div class="muted">Belum punya? <a href="/enroll">Rekam 1–3 kalimat (±10 detik)</a>. Dipakai untuk menandai giliran yang suaranya berbeda dari profil.</div>
+      <div class="row" style="margin-top:12px">
+        <button id="btn-start" class="primary">Mulai simulasi</button>
+        <button id="btn-reload" class="small">Muat ulang script</button>
+      </div>
+      <div id="script-errors"></div>
+    </div>
+    <div class="card">
+      <h2>Riwayat simulasi</h2>
+      <table><thead><tr><th>Waktu</th><th>Mahasiswa</th><th>Station</th><th>Giliran</th><th>Nilai</th><th>Status</th></tr></thead>
+        <tbody id="history"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 2. Sesi berjalan -->
+  <section id="session" hidden>
+    <div class="row sim-top">
+      <h1 id="title" style="margin:0"></h1>
+      <span id="countdown" class="timer"></span>
+      <span id="providers" class="muted"></span>
+      <button id="btn-finish" class="danger" style="margin-left:auto">Selesai &amp; Nilai</button>
+    </div>
+    <div class="grid sim-grid">
+      <aside class="grid">
+        <div class="card">
+          <h2>Skenario</h2>
+          <p id="scenario"></p>
+          <h3>Tugas</h3>
+          <ol id="tasks" class="tasks"></ol>
+        </div>
+        <div class="card">
+          <h2>Hasil pemeriksaan</h2>
+          <div class="muted">Muncul otomatis bila diminta. Tombol = cadangan manual (peran penguji).</div>
+          <div id="hasil-list" class="hasil-list"></div>
+        </div>
+      </aside>
+
+      <div class="card sim-chat-card">
+        <div id="chat" class="chat sim-chat"></div>
+        <div id="composer" class="composer">
+          <div class="row">
+            <span class="muted">Bicara kepada:</span>
+            <label class="radio"><input type="radio" name="to" value="pasien" checked> Pasien</label>
+            <label class="radio"><input type="radio" name="to" value="penguji"> Penguji (minta hasil, diagnosis, resep)</label>
+          </div>
+          <button id="ptt" class="ptt">🎙 Tahan untuk bicara <span class="muted">(atau tahan Spasi)</span></button>
+          <div class="row">
+            <textarea id="typed" rows="2" placeholder="Atau ketik (mis. resep, atau uji tanpa mikrofon)…"></textarea>
+            <button id="btn-send">Kirim</button>
+          </div>
+          <div id="status" class="muted"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Evaluasi -->
+  <section id="evaluation" hidden></section>
+</main>
+<dialog id="zoom"><img id="zoom-img" alt="gambar pemeriksaan"><form method="dialog"><button>Tutup</button></form></dialog>
+<script type="module" src="/static/js/page-sim.js"></script>
+</body>
+</html>

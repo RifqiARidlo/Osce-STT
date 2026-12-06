@@ -2,7 +2,7 @@
 // sehingga memori client kecil: 15 menit ≈ 29 MB). Butuh secure context (HTTPS / localhost / flag).
 const TARGET_RATE = 16000;
 
-class StreamResampler {
+export class StreamResampler {
   constructor(inRate, outRate) { this.ratio = inRate / outRate; this.pending = new Float32Array(0); this.pos = 0; }
   process(input) {
     const data = new Float32Array(this.pending.length + input.length);

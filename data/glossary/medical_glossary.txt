@@ -36,3 +36,10 @@ kontrol
 rujuk
 rontgen thorax
 cek darah lengkap
+EKG
+troponin
+ST elevasi
+infark miokard
+ulkus diabetikum
+HbA1c
+debridement

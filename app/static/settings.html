@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pengaturan Provider · Medical STT</title>
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<main>
+  <h1>Pengaturan model STT &amp; LLM</h1>
+  <div class="notice">Provider cloud (Groq, DeepSeek) mengirim audio/teks ke server luar: sistem <b>tidak offline</b>.
+    Pakai hanya untuk data fiktif/role-play. API key disimpan di server (<span class="mono">runtime/provider_settings.json</span>,
+    tidak ikut git) dan tidak pernah ditampilkan utuh lagi.</div>
+  <div id="msg"></div>
+  <div class="grid two">
+    <section class="card">
+      <h2>Speech-to-Text (STT)</h2>
+      <label><input type="radio" name="stt" value="local"> Whisper lokal (<span id="whisper-local"></span>, GPU/CPU server)</label>
+      <label><input type="radio" name="stt" value="groq"> Groq API (Whisper large-v3, cloud)</label>
+      <label for="groq_model">Model Groq</label>
+      <select id="groq_model">
+        <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (cepat)</option>
+        <option value="whisper-large-v3">whisper-large-v3 (lebih akurat)</option>
+      </select>
+      <label for="groq_api_key">API key Groq <span id="groq_cur" class="mono"></span></label>
+      <input id="groq_api_key" type="password" autocomplete="off" placeholder="kosongkan = tidak diubah · isi '-' = hapus">
+      <div class="row" style="margin-top:10px"><button id="test-stt">Tes STT</button><span id="test-stt-out" class="muted"></span></div>
+    </section>
+    <section class="card">
+      <h2>LLM (pasien virtual, penilaian, rangkuman)</h2>
+      <label><input type="radio" name="llm" value="ollama"> Ollama lokal</label>
+      <label><input type="radio" name="llm" value="deepseek"> DeepSeek API (cloud)</label>
+      <label><input type="radio" name="llm" value="none"> Tanpa LLM (fallback rule-based)</label>
+      <label for="ollama_model">Model Ollama</label>
+      <input id="ollama_model" type="text" list="ollama-models">
+      <datalist id="ollama-models"><option value="qwen2.5:3b"><option value="qwen2.5:7b"></datalist>
+      <label for="deepseek_model">Model DeepSeek</label>
+      <input id="deepseek_model" type="text" list="ds-models">
+      <datalist id="ds-models"><option value="deepseek-chat"></datalist>
+      <label for="deepseek_api_key">API key DeepSeek <span id="ds_cur" class="mono"></span></label>
+      <input id="deepseek_api_key" type="password" autocomplete="off" placeholder="kosongkan = tidak diubah · isi '-' = hapus">
+      <div class="row" style="margin-top:10px"><button id="test-llm">Tes LLM</button><span id="test-llm-out" class="muted"></span></div>
+    </section>
+  </div>
+  <div class="row" style="margin-top:16px">
+    <button id="save" class="primary">Simpan &amp; terapkan</button>
+    <span id="active" class="muted"></span>
+  </div>
+  <p class="muted">Perubahan berlaku untuk giliran/job berikutnya tanpa restart. Simulasi dengan model lokal: set
+    <span class="mono">APP_GPU_SWAP_POLICY=coexist</span> di <span class="mono">.env</span> bila VRAM cukup (Whisper small + qwen2.5:3b ±4 GB),
+    agar model tidak dimuat ulang setiap giliran.</p>
+</main>
+<script type="module">
+import { api, header, notice } from "/static/js/api.js";
+header("/settings");
+const $ = (id) => document.getElementById(id);
+const radio = (name, value) => { const r = document.querySelector(`input[name=${name}][value="${value}"]`); if (r) r.checked = true; };
+const picked = (name) => document.querySelector(`input[name=${name}]:checked`)?.value;
+
+function fill(v) {
+  const c = v.config;
+  radio("stt", c.stt_provider); radio("llm", c.llm_provider);
+  $("groq_model").value = c.groq_model; $("ollama_model").value = c.ollama_model; $("deepseek_model").value = c.deepseek_model;
+  $("groq_cur").textContent = c.groq_api_key ? `(tersimpan: ${c.groq_api_key})` : "(belum ada)";
+  $("ds_cur").textContent = c.deepseek_api_key ? `(tersimpan: ${c.deepseek_api_key})` : "(belum ada)";
+  $("groq_api_key").value = ""; $("deepseek_api_key").value = "";
+  $("whisper-local").textContent = v.whisper_local;
+  $("active").textContent = `Aktif: STT ${v.active.stt} · LLM ${v.active.llm} · GPU policy ${v.gpu_swap_policy}`;
+}
+
+$("save").onclick = async () => {
+  try {
+    const v = await api("/api/settings/providers", { method: "PUT", json: {
+      stt_provider: picked("stt"), groq_model: $("groq_model").value, groq_api_key: $("groq_api_key").value,
+      llm_provider: picked("llm"), ollama_model: $("ollama_model").value.trim(), deepseek_model: $("deepseek_model").value.trim(),
+      deepseek_api_key: $("deepseek_api_key").value } });
+    fill(v); notice($("msg"), "Tersimpan dan diterapkan.", "ok");
+  } catch (e) { notice($("msg"), e.message, "err"); }
+};
+for (const t of ["stt", "llm"]) {
+  $(`test-${t}`).onclick = async () => {
+    $(`test-${t}-out`).textContent = "menguji… (model lokal bisa butuh beberapa detik untuk dimuat)";
+    try { const r = await api("/api/settings/providers/test", { method: "POST", json: { target: t } });
+      $(`test-${t}-out`).textContent = `${r.ok ? "✓" : "✗"} ${r.detail}${r.seconds ? ` (${r.seconds}s)` : ""}`; }
+    catch (e) { $(`test-${t}-out`).textContent = `✗ ${e.message}`; }
+  };
+}
+api("/api/settings/providers").then(fill).catch((e) => notice($("msg"), e.message, "err"));
+</script>
+</body>
+</html>

@@ -26,15 +26,20 @@ def _release_cuda_cache() -> None:
 
 
 class GpuModelSlot:
-    def __init__(self, factories: dict[str, Callable[[], Any]], policy: str = "swap") -> None:
+    def __init__(self, factories: dict[str, Callable[[], Any]], policy: str = "swap",
+                 is_gpu: Callable[[str], bool] | None = None) -> None:
         self._factories = factories
         self._policy = policy
+        # Provider cloud/CPU tidak memakai VRAM -> tidak perlu saling mengusir (mis. Whisper lokal + DeepSeek).
+        self._is_gpu = is_gpu or (lambda name: True)
         self._loaded: dict[str, Any] = {}
+        self._gpu: dict[str, bool] = {}
         self._lock = threading.RLock()
         self.load_times: dict[str, float] = {}
 
     def _unload(self, name: str) -> None:
         model = self._loaded.pop(name, None)
+        self._gpu.pop(name, None)
         if model is None:
             return
         close = getattr(model, "close", None)
@@ -53,15 +58,23 @@ class GpuModelSlot:
         if name not in self._factories:
             raise KeyError(f"Model tidak terdaftar: {name}")
         with self._lock:
-            if self._policy == "swap":
-                for other in [n for n in self._loaded if n != name]:
+            needs_gpu = self._is_gpu(name)
+            if self._policy == "swap" and needs_gpu:
+                for other in [n for n in self._loaded if n != name and self._gpu.get(n, True)]:
                     self._unload(other)
             if name not in self._loaded:
                 t0 = time.perf_counter()
                 self._loaded[name] = self._factories[name]()
+                self._gpu[name] = needs_gpu
                 self.load_times[name] = time.perf_counter() - t0
                 log.info("Model '%s' dimuat dalam %.1fs", name, self.load_times[name])
             yield self._loaded[name]
+
+    def reset(self, name: str) -> None:
+        """Lepas model `name` agar pemakaian berikutnya dibuat ulang (mis. provider diganti)."""
+        with self._lock:
+            self._unload(name)
+            self.load_times.pop(name, None)
 
     def unload_all(self) -> None:
         with self._lock:

@@ -29,6 +29,9 @@ class LLMBackend(Protocol):
 
     def generate_json(self, system: str, user: str, schema: dict[str, Any]) -> str: ...
 
+    def chat(self, system: str, messages: list[dict[str, str]], temperature: float = 0.6,
+             max_tokens: int = 300) -> str: ...
+
     def close(self) -> None: ...
 
 
@@ -72,6 +75,21 @@ class OllamaBackend:
         except (KeyError, TypeError) as exc:
             raise LLMError(f"Respons Ollama tidak terduga: {str(data)[:300]}") from exc
 
+    def chat(self, system: str, messages: list[dict[str, str]], temperature: float = 0.6,
+             max_tokens: int = 300) -> str:
+        """Teks bebas (tanpa schema), dipakai simulasi pasien."""
+        data = self._post("/api/chat", {
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, *messages],
+            "stream": False,
+            "keep_alive": 0 if self.unload_after else "10m",
+            "options": {**self.options, "temperature": temperature, "num_predict": max_tokens},
+        })
+        try:
+            return str(data["message"]["content"]).strip()
+        except (KeyError, TypeError) as exc:
+            raise LLMError(f"Respons Ollama tidak terduga: {str(data)[:300]}") from exc
+
     def close(self) -> None:
         # paksa unload bila sebelumnya keep_alive > 0
         try:
@@ -96,14 +114,26 @@ class DeepSeekBackend:
         self.name = f"deepseek:{model}"
 
     def generate_json(self, system: str, user: str, schema: dict[str, Any]) -> str:
-        payload = {
+        return self._complete({
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "response_format": {"type": "json_object"},
             "temperature": 0,
             "max_tokens": self.max_tokens,
             "stream": False,
-        }
+        })
+
+    def chat(self, system: str, messages: list[dict[str, str]], temperature: float = 0.6,
+             max_tokens: int = 300) -> str:
+        return self._complete({
+            "model": self.model,
+            "messages": [{"role": "system", "content": system}, *messages],
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+            "stream": False,
+        }).strip()
+
+    def _complete(self, payload: dict[str, Any]) -> str:
         req = urllib.request.Request(
             f"{self.base_url}/chat/completions", data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._api_key}"},
@@ -145,6 +175,14 @@ class LlamaCppBackend:
             temperature=0.0,
         )
         return out["choices"][0]["message"]["content"]
+
+    def chat(self, system: str, messages: list[dict[str, str]], temperature: float = 0.6,
+             max_tokens: int = 300) -> str:
+        out = self._llm.create_chat_completion(
+            messages=[{"role": "system", "content": system}, *messages],
+            temperature=temperature, max_tokens=max_tokens,
+        )
+        return str(out["choices"][0]["message"]["content"]).strip()
 
     def close(self) -> None:
         close = getattr(self._llm, "close", None)

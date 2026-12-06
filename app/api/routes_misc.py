@@ -24,10 +24,10 @@ def health(svc: Services = Depends(get_services)) -> dict:
     s = svc.settings
     return {
         "status": "ok",
-        "llm_backend": s.llm_backend,
-        "llm_model": {"ollama": s.ollama_model, "deepseek": s.deepseek_model,
-                      "llamacpp": s.llamacpp_model_path}.get(s.llm_backend, ""),
-        "whisper_model": s.whisper_model,
+        "llm_backend": svc.providers.get().llm_provider,
+        "llm_model": svc.providers.describe()["llm"],
+        "stt": svc.providers.describe()["stt"],
+        "whisper_model": s.whisper_model if svc.providers.get().stt_provider == "local" else svc.providers.describe()["stt"],
         "gpu_swap_policy": s.gpu_swap_policy,
         "gpu_loaded": svc.ctx.slot.loaded,
         "speaker_model": svc.ctx.speaker_clf.description,

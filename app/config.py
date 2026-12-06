@@ -65,7 +65,7 @@ class Settings(BaseModel):
     use_ecapa: bool = False  # butuh torch + speechbrain
 
     # --- Stage 4 ---
-    llm_backend: Literal["ollama", "llamacpp", "deepseek", "none"] = "ollama"
+    llm_backend: Literal["ollama", "llamacpp", "deepseek", "none"] = "ollama"  # default; bisa diganti di /settings
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen2.5:3b"
     llamacpp_model_path: str = ""
@@ -73,12 +73,16 @@ class Settings(BaseModel):
     deepseek_api_key: str = Field(default="", repr=False)  # rahasia: jangan dicetak ke log
     deepseek_model: str = "deepseek-chat"
     deepseek_url: str = "https://api.deepseek.com"
+    groq_api_key: str = Field(default="", repr=False)  # STT cloud (opsional)
+    groq_model: str = "whisper-large-v3-turbo"
     llm_ctx: int = 8192
     llm_timeout_s: int = 300
     llm_max_retries: int = 1
 
     # --- GPU ---
     gpu_swap_policy: Literal["swap", "coexist"] = "swap"
+
+    osce_scripts_dir: Path = PROJECT_ROOT / "data" / "osce_scripts"
 
     speaker_model_path: Path = Field(default=Path())
     intent_model_path: Path = Field(default=Path())
@@ -98,6 +102,10 @@ class Settings(BaseModel):
     @property
     def training_dir(self) -> Path:
         return self.data_dir / "training_data"
+
+    @property
+    def provider_settings_path(self) -> Path:
+        return self.data_dir / "provider_settings.json"
 
     @property
     def lexicon_path(self) -> Path:
@@ -146,9 +154,12 @@ def get_settings() -> Settings:
         deepseek_api_key=_env("APP_DEEPSEEK_API_KEY", ""),
         deepseek_model=_env("APP_DEEPSEEK_MODEL", "deepseek-chat"),
         deepseek_url=_env("APP_DEEPSEEK_URL", "https://api.deepseek.com"),
+        groq_api_key=_env("APP_GROQ_API_KEY", ""),
+        groq_model=_env("APP_GROQ_MODEL", "whisper-large-v3-turbo"),
         llm_ctx=int(_env("APP_LLM_CTX", "8192")),
         llm_timeout_s=int(_env("APP_LLM_TIMEOUT_S", "300")),
         gpu_swap_policy=_env("APP_GPU_SWAP_POLICY", "swap"),  # type: ignore[arg-type]
+        osce_scripts_dir=Path(_env("APP_OSCE_SCRIPTS_DIR", str(PROJECT_ROOT / "data" / "osce_scripts"))),
         speaker_model_path=Path(_env("APP_SPEAKER_MODEL_PATH",
                                      str(models_dir / "speaker_role" / "model.joblib"))),
         intent_model_path=Path(_env("APP_INTENT_MODEL_PATH",

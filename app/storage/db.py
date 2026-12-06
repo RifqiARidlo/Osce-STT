@@ -47,6 +47,28 @@ CREATE TABLE IF NOT EXISTS osce_cases (
     metadata_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+-- Simulasi OSCE (tabel baru, aditif): mahasiswa sebagai dokter, LLM sebagai pasien.
+CREATE TABLE IF NOT EXISTS sim_sessions (
+    id TEXT PRIMARY KEY,
+    script_id TEXT NOT NULL,
+    student_name TEXT NOT NULL,
+    doctor_id TEXT,
+    status TEXT NOT NULL,
+    revealed_json TEXT NOT NULL DEFAULT '[]',
+    providers_json TEXT NOT NULL DEFAULT '{}',
+    evaluation_json TEXT,
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS sim_turns (
+    session_id TEXT NOT NULL REFERENCES sim_sessions(id),
+    idx INTEGER NOT NULL,
+    speaker TEXT NOT NULL,
+    text TEXT NOT NULL,
+    meta_json TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (session_id, idx)
+);
 """
 
 
@@ -190,3 +212,64 @@ class Repository:
         for key in ("transcript_json", "summary_json", "metadata_json"):
             case[key.replace("_json", "")] = json.loads(case.pop(key))
         return case
+
+    # ---------------- simulasi OSCE ----------------
+    def create_sim_session(self, script_id: str, student_name: str, doctor_id: str | None,
+                           providers: dict[str, str]) -> dict:
+        sid = uuid.uuid4().hex[:12]
+        with self._write_lock, self._conn() as conn:
+            conn.execute(
+                "INSERT INTO sim_sessions(id, script_id, student_name, doctor_id, status, providers_json, created_at)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (sid, script_id, student_name, doctor_id, "active", json.dumps(providers), utcnow()))
+        return self.get_sim_session(sid)  # type: ignore[return-value]
+
+    def get_sim_session(self, sid: str) -> dict | None:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM sim_sessions WHERE id=?", (sid,)).fetchone()
+            if row is None:
+                return None
+            turns = conn.execute("SELECT * FROM sim_turns WHERE session_id=? ORDER BY idx", (sid,)).fetchall()
+        sess = dict(row)
+        sess["revealed"] = json.loads(sess.pop("revealed_json"))
+        sess["providers"] = json.loads(sess.pop("providers_json"))
+        ev = sess.pop("evaluation_json")
+        sess["evaluation"] = json.loads(ev) if ev else None
+        sess["turns"] = [{**{k: t[k] for k in ("idx", "speaker", "text", "created_at")},
+                          "meta": json.loads(t["meta_json"])} for t in turns]
+        return sess
+
+    def list_sim_sessions(self, limit: int = 50) -> list[dict]:
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT s.id, s.script_id, s.student_name, s.status, s.created_at, s.finished_at,"
+                " json_extract(s.evaluation_json, '$.persen') AS persen,"
+                " (SELECT COUNT(*) FROM sim_turns t WHERE t.session_id=s.id AND t.speaker='MAHASISWA') AS n_turns"
+                " FROM sim_sessions s ORDER BY s.created_at DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def add_sim_turn(self, sid: str, speaker: str, text: str, meta: dict | None = None) -> int:
+        with self._write_lock, self._conn() as conn:
+            idx = conn.execute("SELECT COALESCE(MAX(idx), 0) + 1 FROM sim_turns WHERE session_id=?",
+                               (sid,)).fetchone()[0]
+            conn.execute("INSERT INTO sim_turns(session_id, idx, speaker, text, meta_json, created_at)"
+                         " VALUES (?,?,?,?,?,?)",
+                         (sid, idx, speaker, text, json.dumps(meta or {}, ensure_ascii=False), utcnow()))
+        return int(idx)
+
+    def update_sim_session(self, sid: str, *, revealed: list[str] | None = None, status: str | None = None,
+                           evaluation: dict | None = None) -> None:
+        sets, values = [], []
+        if revealed is not None:
+            sets.append("revealed_json=?"); values.append(json.dumps(revealed))
+        if status is not None:
+            sets.append("status=?"); values.append(status)
+            if status == "finished":
+                sets.append("finished_at=?"); values.append(utcnow())
+        if evaluation is not None:
+            sets.append("evaluation_json=?"); values.append(json.dumps(evaluation, ensure_ascii=False))
+        if not sets:
+            return
+        values.append(sid)
+        with self._write_lock, self._conn() as conn:
+            conn.execute(f"UPDATE sim_sessions SET {', '.join(sets)} WHERE id=?", values)

@@ -49,7 +49,8 @@ export function notice(container, msg, kind = "") {
 }
 
 export function header(active) {
-  const links = [["/", "Rekam Sesi"], ["/enroll", "Enrollment Dokter"], ["/cases", "Bank Kasus OSCE"], ["/metrics", "Evaluasi ML"]];
+  const links = [["/", "Rekam Sesi"], ["/sim", "Simulasi OSCE"], ["/enroll", "Enrollment Suara"], ["/cases", "Bank Kasus OSCE"],
+    ["/metrics", "Evaluasi ML"], ["/settings", "Pengaturan"]];
   const health = el("span", { class: "health", text: "memeriksa server…" });
   const bar = el("header", { class: "top" },
     el("span", { class: "title", text: "Medical STT · OSCE Case Bank" }),
@@ -57,7 +58,7 @@ export function header(active) {
     health);
   document.body.prepend(bar);
   api("/api/health").then((h) => {
-    health.textContent = `Whisper ${h.whisper_model} · LLM ${h.llm_backend} · speaker: ${h.speaker_model} · intent: ${h.intent_model}`;
+    health.textContent = `STT ${h.stt} · LLM ${h.llm_model} · intent: ${h.intent_model}`;
   }).catch((e) => { health.textContent = `server tidak terjangkau (${e.message})`; });
 }
 
