@@ -181,6 +181,9 @@ Aturan pakai:
 - Bagikan token hanya ke anggota kelompok, lewat chat pribadi/grup. Jangan ditulis di slide atau repo.
 - **Ganti token** setelah pameran, atau bila bocor: ubah `APP_ACCESS_TOKEN` di `.env`, restart server.
   Browser anggota akan meminta token baru otomatis.
+- Token boleh diganti dengan frasa yang mudah diingat, mis. 4 kata acak `kopi-stetoskop-hujan-jantung`.
+  Jangan pakai token pendek (`osce123`): server tidak membatasi jumlah percobaan, dan URL Cloudflare
+  bisa diakses siapa pun yang tahu link-nya.
 
 **Login per-akun (username + password per orang + session) belum ada.** Fitur itu butuh tabel user
 (perubahan skema database), hashing password, cookie session, dan halaman login. Trade-off-nya:
@@ -243,6 +246,11 @@ jaringan kampus sering memblokir koneksi antar-perangkat (*client isolation*).
 
 ## 9. Mode uji coba di laptop sendiri dengan DeepSeek API (opsional)
 
+> Sejak halaman **Pengaturan** (`/settings`) ada, cara termudah adalah §10: isi key DeepSeek/Groq dari web.
+> Launcher di bawah tetap berfungsi, tetapi **pilihan yang pernah disimpan di `/settings` selalu menang**
+> atas `.env` dan launcher. Untuk kembali ke default `.env`, hapus `runtime\provider_settings.json` lalu
+> restart server.
+
 Untuk mencoba sistem di laptop pribadi tanpa Ollama, misalnya kalau GPU kecil atau sekadar demo cepat.
 Whisper, ML-1, ML-2, dan PII scrub tetap berjalan lokal. **Hanya tahap rangkuman (S4)** yang memakai
 DeepSeek, yaitu LLM cloud yang dipanggil lewat API.
@@ -272,3 +280,39 @@ DeepSeek, yaitu LLM cloud yang dipanggil lewat API.
 - API key = kunci tagihan. Jangan ditaruh di repo, slide, atau chat grup. Bila pernah terlihat orang
   lain, **revoke/ganti** di dashboard DeepSeek.
 - Hasil evaluasi resmi tetap memakai Ollama lokal, karena itu konfigurasi yang dirancang.
+
+---
+
+## 10. Simulasi OSCE: langkah pertama setelah server menyala
+
+Detail lengkap: [`SIMULASI_OSCE.md`](SIMULASI_OSCE.md). Urutan minimal:
+
+1. **Salin bank soal.** Isi `data\osce_scripts\` (script soal + gambar) **tidak ada di GitHub**, karena
+   repo public dan soal adalah materi ujian. Salin folder dari laptop pengembang lewat flashdisk/drive ke
+   `data\osce_scripts\` di komputer lab. Struktur: satu folder per station berisi `script.json` + gambar.
+2. Buka `http://127.0.0.1:8000/settings` (atau URL Cloudflare + `/settings`) dan masukkan token.
+3. Pilih provider sesuai situasi (`SIMULASI_OSCE.md` §3.2):
+   - **Demo/pameran, internet ada:** STT **Groq** model `whisper-large-v3`, LLM **DeepSeek**. Isi kedua
+     API key, klik **Simpan**.
+   - **Offline / data nyata:** STT **Whisper lokal**, LLM **Ollama**. Tambahkan
+     `APP_GPU_SWAP_POLICY=coexist` di `.env` lalu restart, agar Whisper dan LLM tidak saling bongkar-muat.
+4. Klik **Tes STT** dan **Tes LLM**. Keduanya harus hijau ("siap").
+5. Buka `/sim` → klik **Muat ulang script** bila daftar soal kosong → pilih station, isi nama mahasiswa →
+   **Mulai simulasi**.
+6. Tahan tombol 🎙 (atau Spasi) selama bicara. Pilih "Bicara kepada: **Penguji**" untuk minta hasil
+   pemeriksaan/menyampaikan diagnosis. Akhiri dengan **Selesai & Nilai**.
+
+Masalah umum:
+
+| Gejala | Penyebab / solusi |
+|---|---|
+| Daftar soal kosong | Folder `data\osce_scripts\` belum disalin, atau `script.json` rusak (pesan merah di `/sim`) |
+| Tes STT Groq gagal 401 | API key salah/dicabut. Isi ulang di `/settings` |
+| Giliran tiba-tiba lambat (>5 s) | Batas Groq gratis 20 request/menit tercapai; sistem menunggu lalu mengulang. Kurangi pengguna bersamaan atau pindah ke Whisper lokal |
+| Giliran pertama Whisper lokal lambat (7–15 s) | Model sedang dimuat ke GPU; giliran berikutnya ±0,2 s |
+| Mikrofon tidak bisa dipakai di laptop lain | Browser hanya mengizinkan mikrofon di `localhost` atau HTTPS. Pakai URL Cloudflare (`https://`) |
+| Hasil pemeriksaan tidak muncul | Ucapkan nama pemeriksaannya ("saya minta EKG"), atau klik tombol di panel "Hasil pemeriksaan" |
+
+**Keamanan:** Groq dan DeepSeek = audio/teks dikirim ke server luar. Hanya untuk soal latihan/data
+fiktif. API key tersimpan di `runtime\provider_settings.json` (tidak di-commit). Ganti key bila pernah
+terlihat orang lain.

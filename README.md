@@ -170,6 +170,9 @@ Halaman: `/` rekam sesi · `/enroll` enrollment · `/review?job=<id>` · `/cases
    kelas; confidence < 65% diberi warna merah.
 5. **Verifikasi & Ekspor**: data terkunci ke `osce_cases` (dual view: transkrip + kunci jawaban), dan
    koreksi label masuk ke `runtime/training_data/*.jsonl` (active learning).
+6. **Simulasi OSCE** (`/sim`): mahasiswa berlatih dengan pasien virtual (LLM) dan dinilai dengan rubrik.
+   Provider STT/LLM diatur di `/settings`. Langkah awal: `docs/INSTALASI_LAB.md` §10; detail:
+   `docs/SIMULASI_OSCE.md`.
 
 ---
 
@@ -232,8 +235,10 @@ luar kamus lexicon (perluas `data/lexicon/medical_lexicon.json`), dan bias data 
 ## 8. Konfigurasi (env / `.env`)
 
 Lihat `.env.example` dan `app/config.py`. Yang paling sering diubah: `APP_WHISPER_MODEL`, `APP_WHISPER_DEVICE`,
-`APP_LLM_BACKEND` (`ollama`/`llamacpp`/`none`), `APP_OLLAMA_MODEL`, `APP_GPU_SWAP_POLICY`, `APP_ACCESS_TOKEN`,
-`APP_USE_ECAPA`, `APP_KEEP_RAW_AUDIO`. Dengan `APP_LLM_BACKEND=none` rangkuman diisi rule-based dari hasil
+`APP_LLM_BACKEND` (`ollama`/`deepseek`/`llamacpp`/`none`), `APP_OLLAMA_MODEL`, `APP_GPU_SWAP_POLICY`, `APP_ACCESS_TOKEN`,
+`APP_USE_ECAPA`, `APP_KEEP_RAW_AUDIO`, `APP_DEEPSEEK_API_KEY`, `APP_GROQ_API_KEY`, `APP_GROQ_MODEL`.
+Provider STT/LLM yang disimpan dari halaman `/settings` (`runtime/provider_settings.json`) menimpa nilai
+`.env`; hapus file itu untuk kembali ke `.env`. Dengan `APP_LLM_BACKEND=none` rangkuman diisi rule-based dari hasil
 klasifikasi Stage 3 (berguna untuk demo modul ML tanpa LLM).
 
 ## 9. Testing
