@@ -152,7 +152,9 @@ def main(argv: list[str] | None = None) -> int:
     prompt = load_glossary_prompt(s.glossary_path)
     t0 = time.perf_counter()
     asr = _model_factories(s)["asr"]()
-    print(f"Whisper {s.whisper_model} ({os.environ.get('APP_WHISPER_DEVICE', s.whisper_device)}) dimuat "
+    label = getattr(asr, "model_name", "") if str(getattr(asr, "model_name", "")).startswith("groq:") else (
+        f"Whisper {s.whisper_model} ({os.environ.get('APP_WHISPER_DEVICE', s.whisper_device)})")
+    print(f"{label} dimuat "
           f"{time.perf_counter() - t0:.1f} s | denoise={denoise} | {len(pairs)} file")
 
     results, total = [], {"n_ref": 0, "S": 0, "D": 0, "I": 0}
