@@ -1,6 +1,16 @@
 // Utilitas bersama: fetch API (+token), helper DOM, header navigasi.
 const TOKEN_KEY = "osce_access_token";
 
+// Login otomatis dari launcher lokal: http://127.0.0.1:8000/sim#token=XXXX
+// Fragment (#) tidak pernah dikirim ke server/proxy, lalu langsung dihapus dari address bar & history.
+{
+  const m = location.hash.match(/(?:^#|&)token=([^&]+)/);
+  if (m) {
+    localStorage.setItem(TOKEN_KEY, decodeURIComponent(m[1]));
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+}
+
 export async function api(path, { method = "GET", json, form } = {}) {
   const headers = {};
   const token = localStorage.getItem(TOKEN_KEY);
