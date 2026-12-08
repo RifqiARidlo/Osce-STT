@@ -244,16 +244,41 @@ jaringan kampus sering memblokir koneksi antar-perangkat (*client isolation*).
 
 ---
 
-## 9. Mode uji coba di laptop sendiri dengan DeepSeek API (opsional)
+## 9. Uji coba di laptop pribadi: `start_laptop.bat` (satu klik)
 
-> Sejak halaman **Pengaturan** (`/settings`) ada, cara termudah adalah §10: isi key DeepSeek/Groq dari web.
-> Launcher di bawah tetap berfungsi, tetapi **pilihan yang pernah disimpan di `/settings` selalu menang**
-> atas `.env` dan launcher. Untuk kembali ke default `.env`, hapus `runtime\provider_settings.json` lalu
-> restart server.
+Untuk mencoba sistem di laptop sendiri (tanpa Cloudflare, tanpa Ollama). Server hanya di
+`http://127.0.0.1:8000`, jadi tidak bisa dibuka dari laptop lain.
 
-Untuk mencoba sistem di laptop pribadi tanpa Ollama, misalnya kalau GPU kecil atau sekadar demo cepat.
-Whisper, ML-1, ML-2, dan PII scrub tetap berjalan lokal. **Hanya tahap rangkuman (S4)** yang memakai
-DeepSeek, yaitu LLM cloud yang dipanggil lewat API.
+**Sekali saja:**
+1. Pasang Python 3.11 dan Git: `winget install --id Python.Python.3.11 -e` dan
+   `winget install --id Git.Git -e`.
+2. Ambil kode (branch simulasi):
+   ```powershell
+   git clone https://github.com/RifqiARidlo/Osce-STT.git
+   cd Osce-STT
+   git checkout feat/osce-simulation
+   ```
+3. Salin bank soal dari laptop server ke `data\osce_scripts\` (tidak ada di GitHub, lihat §10).
+
+**Setiap kali mau mencoba:** klik dua kali **`start_laptop.bat`**.
+- Pertama kali, file ini menjalankan `setup_lab.ps1 -SkipOllama -SkipTests` (±10–20 menit): `.venv`,
+  paket Python, Whisper small, model intent, dan `.env` dengan **token acak**. Laptop dengan GPU NVIDIA
+  ikut mengunduh cuBLAS/cuDNN ±2 GB.
+- Browser terbuka dan **login otomatis**. Token dibaca dari `.env` dan dikirim lewat `#token=...` di
+  URL. Bagian `#` tidak pernah dikirim ke server, dan langsung dihapus dari address bar setelah disimpan
+  di browser.
+- Pertama kali, yang terbuka adalah `/settings`: pilih **Groq** (`whisper-large-v3`) + **DeepSeek**,
+  isi kedua API key, **Simpan**, **Tes STT**, **Tes LLM**. Setelah itu launcher langsung membuka `/sim`.
+- Server sudah jalan? Klik lagi hanya membuka browser. Matikan dengan menutup jendela server.
+
+Token boleh diganti frasa yang mudah diingat (edit `APP_ACCESS_TOKEN` di `.env`). Hindari karakter
+`& ^ % ! "` karena dibaca oleh `cmd.exe`. API key **tidak** pernah ada di `.bat` atau git: tersimpan di
+`runtime\provider_settings.json`.
+
+### 9.1 Cara lama: `start_local_deepseek.bat` (hanya mode Rekam Sesi)
+
+Masih berfungsi, tetapi `start_laptop.bat` lebih lengkap. Pilihan yang pernah disimpan di `/settings`
+selalu menang atas `.env` dan launcher ini (hapus `runtime\provider_settings.json` untuk kembali ke `.env`).
 
 1. Instal seperti §2–4. Ollama tidak perlu, jadi jalankan skrip dengan `-SkipOllama`. Tambah `-Cpu`
    bila laptop tanpa GPU NVIDIA.

@@ -8,7 +8,8 @@ di browser. Semua inferensi (Whisper, 2 model Custom ML, LLM) berjalan di server
 pengujian data nyata → [`docs/TUTORIAL_TESTING.md`](docs/TUTORIAL_TESTING.md) ·
 cara kerja & alasan tiap tahap → [`docs/BELAJAR_SISTEM.md`](docs/BELAJAR_SISTEM.md).
 Mode Cloudflare tunnel membuat sistem **tidak lagi offline** (audio melewati Cloudflare): hanya untuk data fiktif.
-Uji coba cepat di laptop dengan LLM cloud DeepSeek: `start_local_deepseek.bat` (`docs/INSTALASI_LAB.md` §9; juga tidak offline).
+**Coba di laptop pribadi (satu klik):** `start_laptop.bat`. Instal otomatis, login otomatis, API key diisi di
+`/settings` (`docs/INSTALASI_LAB.md` §9; provider cloud = tidak offline).
 **Simulasi OSCE** (mahasiswa = dokter, LLM = pasien standar, hasil/gambar terpicu, penilaian rubrik) + provider STT/LLM
 yang bisa diganti dari web (Whisper lokal/Groq, Ollama/DeepSeek): [`docs/SIMULASI_OSCE.md`](docs/SIMULASI_OSCE.md).
 
