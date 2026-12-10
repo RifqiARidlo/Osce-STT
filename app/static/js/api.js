@@ -62,14 +62,30 @@ export function header(active) {
   const links = [["/", "Rekam Sesi"], ["/sim", "Simulasi OSCE"], ["/enroll", "Enrollment Suara"], ["/cases", "Bank Kasus OSCE"],
     ["/metrics", "Evaluasi ML"], ["/settings", "Pengaturan"]];
   const health = el("span", { class: "health", text: "memeriksa server…" });
+  const toggle = el("button", { class: "nav-toggle", type: "button", "aria-label": "Menu navigasi",
+    "aria-expanded": "false", "aria-controls": "nav-menu", text: "☰" });
   const bar = el("header", { class: "top" },
     el("span", { class: "title", text: "Medical STT · OSCE Case Bank" }),
-    el("nav", {}, links.map(([href, label]) => el("a", { href, class: href === active ? "active" : "", text: label }))),
-    health);
+    el("div", { class: "menu", id: "nav-menu" },
+      el("nav", { "aria-label": "Navigasi utama" }, links.map(([href, label]) =>
+        el("a", { href, class: href === active ? "active" : "", "aria-current": href === active ? "page" : null, text: label }))),
+      health),
+    toggle);
+  const setOpen = (open) => { bar.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
+  toggle.addEventListener("click", () => setOpen(!bar.classList.contains("open")));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  document.addEventListener("click", (e) => { if (!bar.contains(e.target)) setOpen(false); });
   document.body.prepend(bar);
+  // Chip navbar: ringkas (provider saja); detail lengkap di tooltip & di menu HP.
+  const showHealth = (short, full) => {
+    health.replaceChildren(el("span", { class: "short", text: short }), el("span", { class: "full", text: full }));
+    health.title = full;
+  };
   api("/api/health").then((h) => {
-    health.textContent = `STT ${h.stt} · LLM ${h.llm_model} · intent: ${h.intent_model}`;
-  }).catch((e) => { health.textContent = `server tidak terjangkau (${e.message})`; });
+    const name = (s) => String(s || "-").split(":")[0];
+    showHealth(`STT ${name(h.stt)} · LLM ${name(h.llm_model)}`,
+      `STT ${h.stt} · LLM ${h.llm_model} · intent: ${h.intent_model}`);
+  }).catch((e) => { showHealth("Server tidak terjangkau", `server tidak terjangkau (${e.message})`); });
 }
 
 const MY_JOBS = "osce_my_jobs";

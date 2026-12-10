@@ -1,0 +1,139 @@
+/* Design tokens — satu-satunya tempat nilai warna/radius/shadow mentah.
+   Palet: Panduan Identitas Visual ITS (Brand Guideline, Feb 2021, hlm. 22).
+   Komponen (app.css) hanya merujuk var(--...) dan utility di bawah. */
+:root {
+  /* --- palet resmi ITS --- */
+  --its-biru-tua: #013880;          /* sekunder (website & media sosial) */
+  --its-biru-cover: #243E80;        /* primer */
+  --its-biru-lambang: #007BC0;      /* primer: biru tua lambang */
+  --its-biru-muda: #75BEDE;         /* primer: biru muda lambang */
+  --its-kuning-tua: #FFBD07;        /* sekunder */
+  --white: #fff;
+  --black: #000;
+
+  /* --- peran (brand / aksen / permukaan) --- */
+  --brand: var(--its-biru-tua);                  /* tombol primer, item aktif (putih di atasnya 10:1) */
+  --brand-ink: var(--white);
+  --brand-2: var(--its-biru-lambang);            /* aksen ke-3: fokus, info */
+  --brand-light: var(--its-biru-muda);           /* brand muda */
+  --accent: var(--its-kuning-tua);               /* aksen ke-2 */
+  --brand-subtle: color-mix(in srgb, var(--its-biru-muda) 18%, var(--white));
+  --brand-hover: color-mix(in srgb, var(--its-biru-muda) 10%, var(--white));
+  --link: color-mix(in srgb, var(--its-biru-lambang) 80%, var(--its-biru-tua)); /* 5,4:1 di putih */
+
+  /* neutral diturunkan dari Biru Cover agar bernuansa ITS */
+  --ink: color-mix(in srgb, var(--its-biru-cover) 55%, var(--black));
+  --muted: color-mix(in srgb, var(--ink) 68%, var(--white));                    /* 5,5:1 di putih */
+  --line: color-mix(in srgb, var(--its-biru-cover) 14%, var(--white));
+  --surface: var(--white);
+  --surface-subtle: color-mix(in srgb, var(--its-biru-muda) 8%, var(--white));
+  --surface-sunken: color-mix(in srgb, var(--its-biru-cover) 6%, var(--white));
+  --surface-warm: color-mix(in srgb, var(--its-kuning-tua) 8%, var(--white));
+  --bg: color-mix(in srgb, var(--its-biru-muda) 6%, var(--white));
+  --card: var(--surface);
+
+  /* peran dialog */
+  --doc: var(--brand-subtle);
+  --doc-line: var(--brand-2);
+  --pat: color-mix(in srgb, var(--its-kuning-tua) 16%, var(--white));
+  --pat-line: color-mix(in srgb, var(--its-kuning-tua) 60%, var(--black));
+
+  /* info (job diproses, chip sumber, stepper aktif) */
+  --info: var(--link);
+  --info-bg: color-mix(in srgb, var(--its-biru-lambang) 12%, var(--white));
+
+  /* status semantik (bukan brand, nilai lama dipertahankan) */
+  --warn: #fff6d6; --warn-line: #d4a106;
+  --err: #fde8e8; --err-line: #c0392b;
+  --ok: #e5f5ea; --ok-line: #2e8b57;
+
+  /* waveform rekaman */
+  --wave-bg: color-mix(in srgb, var(--its-biru-tua) 55%, var(--black));
+  --wave-line: var(--its-biru-muda);
+
+  /* --- radius --- */
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px;
+  --radius-xl: 24px; --radius-2xl: 32px; --radius-full: 999px;
+  --radius: var(--radius-sm);
+
+  /* --- shadow (warna brand gelap, alpha kecil) --- */
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--ink) 4%, transparent),
+                 0 6px 20px -8px color-mix(in srgb, var(--brand) 14%, transparent);
+  --shadow-lift: 0 2px 4px color-mix(in srgb, var(--ink) 5%, transparent),
+                 0 16px 32px -12px color-mix(in srgb, var(--brand) 25%, transparent);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--brand-2) 45%, transparent);
+
+  /* --- tipografi (font lokal bila terpasang; sistem offline, tanpa CDN) --- */
+  --font-heading: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-hero: 40px;       --lh-hero: 48px;
+  --text-display: 32px;    --lh-display: 40px;
+  --text-heading-lg: 24px; --lh-heading-lg: 32px;
+  --text-heading: 20px;    --lh-heading: 28px;
+  --text-title: 18px;      --lh-title: 26px;
+  --text-body: 16px;       --lh-body: 24px;
+  --text-small: 14px;      --lh-small: 20px;
+  --text-caption: 12px;    --lh-caption: 16px;
+
+  /* --- ruang & layout --- */
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --content-max: 1200px;
+  --gutter: 12px;
+  --nav-h: 64px;
+  --nav-item-h: 44px;
+  --control-h: 48px;
+  --control-h-sm: 32px;
+  --dot-size: 10px;
+  --z-nav: 50;
+  --hairline: 1px;
+
+  /* --- kaca --- */
+  --glass-bg: color-mix(in srgb, var(--white) 72%, transparent);
+  --glass-bg-solid: color-mix(in srgb, var(--white) 95%, transparent);
+  --glass-filter: blur(20px) saturate(1.5);
+  --blob-blur: blur(40px);
+
+  /* --- gerak --- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 200ms; --dur-base: 400ms; --dur-slow: 600ms;
+  --rise: 8px;
+}
+@media (min-width: 768px) { :root { --gutter: 24px; } }
+
+/* ------------------------------------------------------------ utilities */
+.bg-ambient {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(40rem 40rem at 0% 0%, color-mix(in srgb, var(--brand-light) 22%, transparent), transparent 70%),
+    radial-gradient(40rem 40rem at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    radial-gradient(40rem 40rem at 100% 50%, color-mix(in srgb, var(--brand-2) 10%, transparent), transparent 70%),
+    radial-gradient(40rem 40rem at 0% 100%, color-mix(in srgb, var(--surface-warm) 95%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+.glass { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+/* dropdown / kartu di atas konten: teks tetap terbaca */
+.glass-solid { background: var(--glass-bg-solid); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+/* Glow memakai biru (bukan kuning) agar kontras teks putih tetap >= 4,5:1 di seluruh hero. */
+.bg-hero {
+  color: var(--white);
+  background:
+    radial-gradient(22rem 14rem at 100% 0%, color-mix(in srgb, var(--brand-light) 45%, transparent), transparent 70%),
+    radial-gradient(22rem 14rem at 0% 100%, color-mix(in srgb, var(--brand-2) 55%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--its-biru-tua) 0%, var(--its-biru-cover) 100%);
+}
+.rounded-sm { border-radius: var(--radius-sm); }
+.rounded-md { border-radius: var(--radius-md); }
+.rounded-lg { border-radius: var(--radius-lg); }
+.rounded-xl { border-radius: var(--radius-xl); }
+.rounded-2xl { border-radius: var(--radius-2xl); }
+.rounded-full { border-radius: var(--radius-full); }
+.shadow-card { box-shadow: var(--shadow-card); }
+.shadow-lift { box-shadow: var(--shadow-lift); }
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+  to { opacity: 1; transform: none; }
+}
+.rise-in { animation: rise-in var(--dur-base) var(--ease-out) both; }

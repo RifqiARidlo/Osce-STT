@@ -6,7 +6,7 @@
   <title>Evaluasi ML · Medical STT</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
-<body>
+<body class="bg-ambient">
 <main>
   <div class="row" style="justify-content:space-between">
     <h1>Academic ML Evaluation Panel</h1>
@@ -25,10 +25,15 @@ const f3 = (x) => (x ?? 0).toFixed(3);
 
 function cmTable(m) {
   const max = Math.max(1, ...m.confusion_matrix.flat());
-  return el("table", { class: "cm" },
-    el("tr", {}, el("th", { text: "true \\ pred" }), m.labels.map((l) => el("th", { text: l }))),
-    m.confusion_matrix.map((row, i) => el("tr", {}, el("th", { text: m.labels[i] }),
-      row.map((v, j) => el("td", { text: v, style: `background:rgba(${i === j ? "46,139,87" : "192,57,43"},${(v / max * 0.75).toFixed(2)})` })))));
+  const brk = (l) => l.replaceAll("_", "_​"); // label panjang boleh patah setelah "_"
+  return el("div", {},
+    el("div", { class: "cm-wrap" }, el("table", { class: "cm" },
+      el("thead", {}, el("tr", {}, el("th", { class: "corner", text: "true \\ pred" }), m.labels.map((l) => el("th", { text: brk(l), title: l })))),
+      el("tbody", {}, m.confusion_matrix.map((row, i) => el("tr", {}, el("th", { text: m.labels[i] }),
+        row.map((v, j) => el("td", { text: v, title: `true ${m.labels[i]} → pred ${m.labels[j]}: ${v}`,
+          class: v === 0 ? "zero" : i === j ? "hit" : "miss", style: `--a:${(v / max).toFixed(2)}` }))))))),
+    el("div", { class: "cm-legend" }, el("span", { class: "l-hit", text: "diagonal = benar (tebal)" }),
+      el("span", { class: "l-miss", text: "luar diagonal = salah klasifikasi" }), el("span", { text: "intensitas ∝ jumlah" })));
 }
 
 function perClass(m) {

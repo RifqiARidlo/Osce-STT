@@ -86,8 +86,8 @@ export class WavRecorder {
       const h = (canvas.height = canvas.clientHeight * devicePixelRatio);
       const buf = new Float32Array(this.analyser.fftSize);
       this.analyser.getFloatTimeDomainData(buf);
-      g.fillStyle = "#0d1b24"; g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#5fd3c6"; g.lineWidth = 2 * devicePixelRatio; g.beginPath();
+      g.clearRect(0, 0, w, h); // latar dari CSS (--wave-bg)
+      g.strokeStyle = getComputedStyle(canvas).getPropertyValue("--wave-line").trim() || "white"; g.lineWidth = 2 * devicePixelRatio; g.beginPath();
       for (let i = 0; i < buf.length; i++) {
         const x = (i / (buf.length - 1)) * w;
         const y = h / 2 + buf[i] * h * 0.45;
