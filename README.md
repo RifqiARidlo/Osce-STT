@@ -22,6 +22,76 @@ yang bisa diganti dari web (Whisper lokal/Groq, Ollama/DeepSeek): [`docs/SIMULAS
 
 Groq free tier dibatasi 20 request/menit. Semua angka dari audio TTS; ulangi dengan mikrofon asli.
 
+### Dua mode sistem (penjelasan singkat untuk pemula)
+
+Aplikasi ini punya **dua mode** yang tujuannya berbeda. Keduanya memakai mesin yang sama
+(speech-to-text + LLM), tetapi datanya disimpan di tempat berbeda.
+
+#### Mode 1 · Rekam Sesi → Bank Kasus OSCE ("OSCE Case Bank")
+
+**Tujuan:** membuat **data kasus OSCE** dari rekaman percakapan dokter dan pasien, asli maupun role-play.
+Mode ini inti mata kuliah, karena di sinilah dua modul ML buatan sendiri bekerja.
+
+Analogi: notulis otomatis yang mendengarkan konsultasi, mencatat siapa bicara apa, lalu menyusun
+catatan SOAP. Catatan itu diperiksa manusia sebelum disimpan sebagai kasus.
+
+| Langkah | Halaman | Yang terjadi |
+|---|---|---|
+| 1. Enrollment | `/enroll` | Dokter membaca teks 15 detik. Server menyimpan ciri suaranya (bukan rekamannya). |
+| 2. Rekam | `/` (Rekam Sesi) | Satu mikrofon di tengah meja merekam dokter dan pasien, lalu klik **Selesai & Proses**. |
+| 3. Diproses server | (otomatis) | Suara diubah jadi teks (STT). **ML-1** menentukan tiap kalimat milik DOKTER atau PASIEN. Nama/identitas dihapus (PII scrub). **ML-2** memberi label tiap kalimat: S (keluhan), O (pemeriksaan), A (diagnosis), P (terapi/edukasi), atau CHITCHAT. LLM menyusun rangkuman terstandar. |
+| 4. Review | `/review` | Manusia memperbaiki peran, label, dan teks yang salah. |
+| 5. Verifikasi & Ekspor | `/review` | Kasus dikunci dan masuk **Bank Kasus**. Setiap koreksi disimpan sebagai data latih baru (active learning). |
+| 6. Lihat kasus | `/cases` (Bank Kasus OSCE) | Tampilan ganda: transkrip percakapan dan kunci jawaban (rangkuman). |
+
+**Hasil:** kumpulan kasus OSCE yang sudah diverifikasi, di tabel `osce_cases`.
+Bank Kasus **kosong sampai ada rekaman yang diverifikasi**. Soal docx tidak otomatis masuk ke sini.
+
+#### Mode 2 · Simulasi OSCE
+
+**Tujuan:** mahasiswa **berlatih ujian OSCE**. Mahasiswa berperan sebagai dokter, sedangkan pasiennya
+pasien virtual (LLM).
+
+Analogi: ujian OSCE dengan pasien standar (aktor), tetapi aktornya AI dan penilainya rubrik otomatis.
+
+| Langkah | Yang terjadi |
+|---|---|
+| 1. Pilih soal | Di `/sim`, pilih station (mis. kardio IMA inferior), isi nama mahasiswa, klik **Mulai simulasi**. |
+| 2. Anamnesis | Mahasiswa menahan tombol 🎙 (atau Spasi) dan bertanya. Suara diubah jadi teks, lalu pasien virtual menjawab sesuai naskah. LLM pasien **hanya** menerima naskah pasien, tidak pernah kunci jawaban atau rubrik. |
+| 3. Minta hasil pemeriksaan | Ucapkan, mis. "saya periksa EKG". Kartu hasil dan gambar (EKG, rontgen) muncul otomatis karena dipicu kata kunci. Bicara ke **Penguji** untuk menyampaikan diagnosis atau resep. |
+| 4. Selesai & Nilai | Jawaban mahasiswa dinilai per kompetensi memakai rubrik. Setiap poin yang dianggap terpenuhi menunjuk giliran bicara yang menjadi buktinya. |
+
+**Hasil:** riwayat sesi dan nilai, di tabel `sim_sessions` / `sim_turns`.
+
+#### Perbedaan singkat
+
+| | Mode 1 · Bank Kasus | Mode 2 · Simulasi |
+|---|---|---|
+| Pertanyaan yang dijawab | "Bagaimana membuat data kasus OSCE dari rekaman?" | "Bagaimana mahasiswa berlatih OSCE dan dinilai?" |
+| Yang berbicara | Dokter dan pasien manusia | Mahasiswa dan pasien AI |
+| Modul ML yang dinilai (ML-1, ML-2) | Ya, keduanya | ML-2 (label intent tiap giliran) |
+| Hasil | Kasus terverifikasi + data latih | Nilai mahasiswa |
+| Halaman | `/`, `/review`, `/cases` | `/sim`, `/settings` |
+
+#### Bagaimana kedua mode tersambung
+
+```
+MODE 1                                                         MODE 2
+Rekaman ─▶ Review & Verifikasi ─▶ Bank Kasus (/cases)
+                                      │ tombol "Buat script soal OSCE (draft, LLM)"
+                                      ▼
+Soal docx dosen ─▶ scripts/convert_osce_docx.py ─▶ data/osce_scripts/<id>/ ─▶ review dosen ─▶ Simulasi (/sim)
+```
+
+- **Dari rekaman ke soal:** kasus di Bank Kasus bisa dijadikan draft soal simulasi dengan satu tombol.
+  Draft tampil di `/sim` bertanda [DRAFT]. Setelah dosen melengkapi `script.json` dan mengubah status ke
+  `final`, soal siap dipakai ujian.
+- **Dari docx ke soal:** soal yang sudah ada dalam bentuk docx (mis. endokrin ulkus diabetikum, kardio IMA
+  inferior) dikonversi **langsung** menjadi soal simulasi, tanpa lewat Bank Kasus. Karena itu soal docx
+  tampil di `/sim`, tetapi tidak di `/cases`.
+
+Soal asli dan `data/osce_scripts/*` tidak ikut git, karena repo publik dan isinya materi ujian.
+
 ```
  Laptop dokter (browser, spesifikasi rendah)            Laptop server (GPU 4–6 GB)
  ┌──────────────────────────────┐   HTTPS/LAN   ┌────────────────────────────────────────────┐
@@ -77,7 +147,8 @@ app/
   nlp/                   lexicon (mapper), pii (scrubber)
   llm/                   backends (Ollama, llama-cpp-python)
   schemas/               pipeline (Utterance, Result), templates (SOAP, Calgary-Cambridge, OSCE)
-  static/                UI web (HTML + ES modules, tanpa framework/build step)
+  static/                UI web (HTML + ES modules, tanpa framework/build step); warna/radius/shadow
+                         hanya di css/tokens.css (palet resmi ITS), komponen di css/app.css
 data/lexicon, data/glossary, data/synthetic
 scripts/                 generate_synthetic_text, generate_synthetic_llm, train_text_intent, train_speaker_role
 tests/                   23 unit/integration test (CPU, tanpa GPU/model)
@@ -160,6 +231,11 @@ Halaman: `/` rekam sesi · `/enroll` enrollment · `/review?job=<id>` · `/cases
 
 ## 5. Alur pemakaian
 
+Setiap halaman punya panel **Panduan** yang bisa dibuka/tutup di bawah judul halaman. Panel terbuka saat kunjungan
+pertama dan tetap tertutup setelah ditutup. Tombol **▶ Tur interaktif** di panel itu menyorot elemen halaman satu per
+satu beserta fungsinya (navigasi: Lanjut/Kembali, panah ←/→, Esc untuk keluar). Teks panduan ada di
+`app/static/js/guide.js`, langkah tur di `app/static/js/tour.js` (tanpa library, tetap offline).
+
 1. **Enrollment** (`/enroll`): bacakan teks standar 15 detik **dengan mikrofon & posisi yang sama** seperti
    saat konsultasi. Server menyimpan profil fitur (`runtime/anchors/<id>.npz`), bukan audionya.
 2. **Konfigurasi sesi** (`/`): pilih dokter, template (SOAP Umum / Calgary-Cambridge / OSCE Respirasi /
@@ -171,6 +247,9 @@ Halaman: `/` rekam sesi · `/enroll` enrollment · `/review?job=<id>` · `/cases
    kelas; confidence < 65% diberi warna merah.
 5. **Verifikasi & Ekspor**: data terkunci ke `osce_cases` (dual view: transkrip + kunci jawaban), dan
    koreksi label masuk ke `runtime/training_data/*.jsonl` (active learning).
+   Di `/cases`, tombol **"Buat script soal OSCE (draft, LLM)"** mengubah kasus menjadi draft soal
+   simulasi di `data/osce_scripts/<id>/` (tampil di `/sim` bertanda [DRAFT]). Dosen mereview `script.json`
+   lalu mengubah status ke `final` (`docs/SIMULASI_OSCE.md`).
 6. **Simulasi OSCE** (`/sim`): mahasiswa berlatih dengan pasien virtual (LLM) dan dinilai dengan rubrik.
    Provider STT/LLM diatur di `/settings`. Langkah awal: `docs/INSTALASI_LAB.md` §10; detail:
    `docs/SIMULASI_OSCE.md`.
