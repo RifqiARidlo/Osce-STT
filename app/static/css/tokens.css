@@ -85,8 +85,13 @@
   --nav-item-h: 44px;
   --control-h: 48px;
   --control-h-sm: 32px;
+  --control-h-md: 36px;
   --dot-size: 10px;
+  --badge-size: 28px;
   --z-nav: 50;
+  --z-tour: 1000;
+  --tour-w: 360px;
+  --scrim: color-mix(in srgb, var(--ink) 55%, transparent);
   --hairline: 1px;
 
   /* --- kaca --- */

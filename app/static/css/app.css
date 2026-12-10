@@ -81,6 +81,64 @@ h3 { font-size: var(--text-caption); line-height: var(--lh-caption); font-weight
 }
 @media (max-width: 767px) { .card { padding: var(--space-4); } }
 
+/* ------------------------------------------------------------ panduan halaman (section berwarna, bukan full-bleed) */
+.guide {
+  margin: 0 0 var(--space-4); border: var(--hairline) solid var(--line); border-radius: var(--radius-2xl);
+  background: linear-gradient(135deg, var(--surface-subtle), var(--surface-warm)); box-shadow: var(--shadow-card);
+}
+.guide > summary {
+  display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-h); padding: var(--space-2) var(--space-5);
+  cursor: pointer; list-style: none; border-radius: var(--radius-2xl);
+}
+.guide > summary::-webkit-details-marker { display: none; }
+.guide > summary::after { content: "▾"; margin-left: var(--space-2); flex: none; color: var(--brand); transition: transform var(--dur-fast) var(--ease-out); }
+.guide[open] > summary::after { transform: rotate(180deg); }
+.guide-icon {
+  flex: none; width: var(--badge-size); height: var(--badge-size); display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-full); background: var(--brand); color: var(--brand-ink); font-weight: 700; font-size: var(--text-small);
+}
+.guide-title { flex: 1; min-width: 0; font: 700 var(--text-body)/var(--lh-body) var(--font-heading); color: var(--brand); }
+.guide-hint { font-size: var(--text-caption); color: var(--muted); }
+.guide-body { padding: 0 var(--space-6) var(--space-5); }
+.guide-intro { max-width: 90ch; }
+.guide-cols { display: grid; gap: 0 var(--space-8); }
+@media (min-width: 1000px) { .guide-cols { grid-template-columns: 3fr 2fr; } }
+.guide-intro { margin: 0 0 var(--space-2); }
+.guide-steps, .guide-tips { margin: 0; padding-left: var(--space-6); font-size: var(--text-small); line-height: var(--lh-small); }
+.guide-steps li, .guide-tips li { margin: var(--space-1) 0; }
+.guide-next { margin: var(--space-3) 0 0; font-weight: 600; font-size: var(--text-small); }
+@media (prefers-reduced-motion: no-preference) { .guide[open] .guide-body { animation: rise-in var(--dur-base) var(--ease-out) both; } }
+@media (max-width: 767px) { .guide-hint { display: none; } .guide > summary, .guide-body { padding-left: var(--space-4); padding-right: var(--space-4); } }
+
+.tour-btn {
+  flex: none; min-height: var(--control-h-md); padding: 0 var(--space-4); border-radius: var(--radius-full);
+  background: var(--brand); color: var(--brand-ink); border-color: var(--brand); font-size: var(--text-small); position: relative;
+}
+.tour-btn:hover:not(:disabled) { background: var(--brand); box-shadow: var(--shadow-lift); }
+.tour-btn.new::after { /* titik "baru" + teks tombol sudah menjelaskan; bukan info warna-saja */
+  content: ""; position: absolute; top: -2px; right: -2px; width: var(--dot-size); height: var(--dot-size); border-radius: var(--radius-full);
+  background: var(--accent); box-shadow: 0 0 0 2px var(--white);
+}
+
+/* ------------------------------------------------------------ tur interaktif */
+.tour-blocker { position: fixed; inset: 0; z-index: var(--z-tour); }
+.tour-spot {
+  position: fixed; z-index: var(--z-tour); pointer-events: none; border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 3px var(--brand-light), 0 0 0 9999px var(--scrim);
+}
+.tour-pop {
+  position: fixed; z-index: calc(var(--z-tour) + 1); width: min(var(--tour-w), 100vw - 2 * var(--space-3));
+  padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); background: var(--surface);
+  border: var(--hairline) solid var(--line); box-shadow: var(--shadow-lift); outline: none;
+}
+.tour-pop.in { animation: rise-in var(--dur-base) var(--ease-out) both; }
+.tour-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-1); }
+.tour-count { font-size: var(--text-caption); font-weight: 700; color: var(--brand-2); letter-spacing: .04em; }
+.tour-close { min-height: var(--control-h-sm); width: var(--control-h-sm); padding: 0; border-radius: var(--radius-full); font-size: var(--text-small); }
+.tour-title { margin: 0 0 var(--space-1); color: var(--brand); }
+.tour-text { margin: 0 0 var(--space-4); font-size: var(--text-small); line-height: var(--lh-small); }
+.tour-actions { display: flex; justify-content: space-between; gap: var(--space-2); }
+
 /* ------------------------------------------------------------ form */
 label { display: block; font-size: var(--text-small); line-height: var(--lh-small); color: var(--muted); margin: var(--space-3) 0 var(--space-1); }
 input[type=text], input[type=password], select, textarea {

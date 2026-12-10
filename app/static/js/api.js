@@ -1,4 +1,5 @@
 // Utilitas bersama: fetch API (+token), helper DOM, header navigasi.
+import { mountGuide } from "./guide.js";
 const TOKEN_KEY = "osce_access_token";
 
 // Login otomatis dari launcher lokal: http://127.0.0.1:8000/sim#token=XXXX
@@ -76,6 +77,7 @@ export function header(active) {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
   document.addEventListener("click", (e) => { if (!bar.contains(e.target)) setOpen(false); });
   document.body.prepend(bar);
+  mountGuide();
   // Chip navbar: ringkas (provider saja); detail lengkap di tooltip & di menu HP.
   const showHealth = (short, full) => {
     health.replaceChildren(el("span", { class: "short", text: short }), el("span", { class: "full", text: full }));
